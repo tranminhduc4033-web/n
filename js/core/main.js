@@ -926,11 +926,16 @@ if (focusCam.type === 'evilAbyss') {
   ctx.setTransform(curDpr, 0, 0, curDpr, 0, 0);
   const w = canvas.parentElement, vw = w.clientWidth, vh = w.clientHeight;
   ctx.fillStyle = '#06090f'; ctx.fillRect(0, 0, vw, vh);
-  viewScale = Math.min(vw / W, vh / H); viewOffX = (vw - W * viewScale) / 2; viewOffY = (vh - H * viewScale) / 2;
+  const screenRatio = vw / Math.max(1, vh), baseRatio = W / H;
+  const drawW = screenRatio > baseRatio ? H * screenRatio : W;
+  const extraW = (drawW - W) / 2;
+  viewScale = vh / H || 1;
+  viewOffX = (vw - drawW * viewScale) * 0.5 + extraW * viewScale;
+  viewOffY = 0;
   const sx = (Math.random() - 0.5) * shake * 2, sy = (Math.random() - 0.5) * shake * 2;
 
   ctx.save(); ctx.translate(viewOffX + sx * viewScale, viewOffY + sy * viewScale); ctx.scale(viewScale, viewScale);
-  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); ctx.translate(W / 2, H / 2); ctx.scale(camZoom, camZoom); ctx.translate(-camX, -camY);
+  ctx.save(); ctx.beginPath(); ctx.rect(-extraW, 0, drawW, H); ctx.clip(); ctx.translate(W / 2, H / 2); ctx.scale(camZoom, camZoom); ctx.translate(-camX, -camY);
   drawArena(); drawWorldFX(); for (const f of fighters) f.draw(ctx);
   if (dragNode) { ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(dragNode.x, dragNode.y); ctx.lineTo(pointerX, pointerY); ctx.stroke(); ctx.setLineDash([]); }
   ctx.restore();
@@ -943,44 +948,71 @@ if (focusCam.type === 'evilAbyss') {
 
 requestAnimationFrame(tick);
 
-// Tự động hiện và ẩn thanh công cụ ở mép dưới.
+
+// Tự động hiện và ẩn thanh công cụ.
 (() => {
  const bar = $('gameToolbar') || document.querySelector('.toolbar');
+ const toggleBtn = $('btnToggleToolbar');
  const popover = $('settingsPopover');
  if (!bar || !popover) return;
 
  let hideTimer = null;
  let mouseOverBar = false;
+ const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+
+ function hideBar() {
+   clearTimeout(hideTimer);
+   bar.classList.remove('visible');
+   bar.inert = true;
+   if (toggleBtn) {
+     toggleBtn.hidden = false;
+     toggleBtn.setAttribute('aria-expanded', 'false');
+   }
+ }
 
  function showBar() {
    bar.classList.add('visible');
+   bar.inert = false;
+   if (toggleBtn) {
+     toggleBtn.hidden = true;
+     toggleBtn.setAttribute('aria-expanded', 'true');
+   }
    clearTimeout(hideTimer);
    hideTimer = setTimeout(() => {
      const popoverOpen = !popover.classList.contains('hidden');
-     if (!mouseOverBar && !popoverOpen && !bar.querySelector(':focus-visible')) {
-       bar.classList.remove('visible');
-     }
-   }, 2500);
+     if (!mouseOverBar && !popoverOpen && !bar.querySelector(':focus-visible')) hideBar();
+   }, 3000);
  }
 
+ if (toggleBtn) toggleBtn.onclick = (e) => {
+   e.stopPropagation();
+   if (bar.classList.contains('visible')) hideBar();
+   else showBar();
+ };
+
  window.addEventListener('pointermove', (e) => {
-   if (e.pointerType === 'mouse' && e.clientY >= window.innerHeight - 55) showBar();
+   if (e.pointerType === 'mouse' && !isTouchDevice && e.clientY >= window.innerHeight - 50) showBar();
  });
  bar.addEventListener('pointerenter', (e) => {
-   if (e.pointerType !== 'mouse') return;
+   if (e.pointerType !== 'mouse' || isTouchDevice) return;
    mouseOverBar = true;
    clearTimeout(hideTimer);
-   bar.classList.add('visible');
  });
  bar.addEventListener('pointerleave', (e) => {
-   if (e.pointerType !== 'mouse') return;
+   if (e.pointerType !== 'mouse' || isTouchDevice) return;
    mouseOverBar = false;
    showBar();
  });
- bar.addEventListener('focusin', showBar);
- bar.addEventListener('focusout', showBar);
  window.addEventListener('touchstart', (e) => {
-   if (e.touches[0] && e.touches[0].clientY >= window.innerHeight - 65) showBar();
+   if (toggleBtn && toggleBtn.contains(e.target)) return;
+   if (e.touches[0] && e.touches[0].clientY >= window.innerHeight - 60 &&
+       !bar.classList.contains('visible')) showBar();
  }, { passive: true });
- new MutationObserver(showBar).observe(popover, { attributes: true, attributeFilter: ['class'] });
+ bar.addEventListener('touchstart', () => clearTimeout(hideTimer), { passive: true });
+ bar.addEventListener('touchend', showBar, { passive: true });
+ bar.addEventListener('touchcancel', showBar, { passive: true });
+ bar.addEventListener('click', () => { if (bar.classList.contains('visible')) showBar(); });
+ new MutationObserver(() => { if (bar.classList.contains('visible')) showBar(); })
+   .observe(popover, { attributes: true, attributeFilter: ['class'] });
+ hideBar();
 })();

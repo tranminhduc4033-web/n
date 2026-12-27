@@ -33,7 +33,7 @@ function drawGlowBlob(ctx, x, y, r, color, alpha = 0.45) {
   ctx.restore();
 }
 
-let _arenaBgCache = null;
+let _arenaBgCache = null, _arenaBgGradient = null;
 let _arenaPlatCache = null;
 function invalidateArenaCache() { _arenaBgCache = null; _arenaPlatCache = null; }
 
@@ -1449,6 +1449,7 @@ function drawArena() {
     else if (isVoidMap) { g.addColorStop(0, '#1e1b4b'); g.addColorStop(1, '#030308'); }
     else if (isLavaMap) { g.addColorStop(0, '#331414'); g.addColorStop(1, '#080c13'); }
     else { g.addColorStop(0, '#162033'); g.addColorStop(1, '#080c13'); }
+    _arenaBgGradient = g;
     bctx.fillStyle = g; bctx.fillRect(0, 0, W, H);
     if (isVoidMap) {
       const vg = bctx.createLinearGradient(0, FLOOR - 20, 0, H);
@@ -1460,6 +1461,8 @@ function drawArena() {
     for (let y = CEIL; y <= FLOOR; y += 48) { bctx.moveTo(WALL_L, y); bctx.lineTo(WALL_R, y); }
     bctx.stroke();
   }
+  // Phủ nền ra hai bên ngoài vùng ảnh đệm của sân.
+  ctx.fillStyle = _arenaBgGradient; ctx.fillRect(-400, 0, W + 800, H);
   ctx.drawImage(_arenaBgCache, 0, 0);
 
   const bgOverridden = Registry.runDrawBackground(ctx);
