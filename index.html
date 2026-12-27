@@ -83,7 +83,9 @@
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
     gap: 6px 8px;
     z-index: 20;
     box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
@@ -586,6 +588,9 @@
     font-size: 11.5px;
     color: var(--muted);
   }
+.toolbar::-webkit-scrollbar {
+  display: none;
+}
 </style>
 </head>
 <body>
@@ -613,6 +618,7 @@
   <div class="toolbar">
     <div class="tb-group">
       <button id="btnMenu">⚙ Menu</button>
+      <button id="btnFullscreen">⛶ Toàn màn hình</button>
       <button id="btnTour">🏆 Giải Đấu</button>
       <button id="btnReset">↻ Đấu lại</button>
       <button id="btnRandAll" class="random-btn">🎲 Random</button>

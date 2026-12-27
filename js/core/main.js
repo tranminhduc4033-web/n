@@ -62,6 +62,35 @@ function updateToggleBtn(id, on, onTxt = 'BẬT', offTxt = 'TẮT') {
   if (b) b.textContent = on ? onTxt : offTxt;
 }
 
+const btnFs = $('btnFullscreen');
+if (btnFs) {
+  btnFs.onclick = async () => {
+    try {
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        const docEl = document.documentElement;
+        if (docEl.requestFullscreen) await docEl.requestFullscreen();
+        else if (docEl.webkitRequestFullscreen) await docEl.webkitRequestFullscreen();
+        else return;
+
+        if (screen.orientation && screen.orientation.lock) {
+          try { await screen.orientation.lock('landscape'); } catch {}
+        }
+      } else {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+      }
+      syncFullscreenButton();
+    } catch {}
+  };
+  const syncFullscreenButton = () => {
+    const active = document.fullscreenElement || document.webkitFullscreenElement;
+    btnFs.textContent = active ? '⛶ Thu nhỏ' : '⛶ Toàn màn hình';
+    if (!active && screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+  };
+  document.addEventListener('fullscreenchange', syncFullscreenButton);
+  document.addEventListener('webkitfullscreenchange', syncFullscreenButton);
+}
+
 $('btnMenu').onclick = () => {
   settingsPopover.classList.add('hidden');
   renderMenu();

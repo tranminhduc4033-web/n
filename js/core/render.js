@@ -497,20 +497,27 @@ Fighter.prototype.draw = function(ctx) {
 
   const prevAlpha = ctx.globalAlpha, wBoost = this.werewolfActive ? 3.5 : 0;
 
-  setGlow(ctx, glowCol, this.dead ? 9 : (this.portalGodActive || this.trueGodActive ? 24 : 15));
-
   const drawBoneSafe = (a, b, w, pk) => {
-    ctx.save();
+    const bw = Math.max(2, w * s);
     if (P[pk].broken) {
-      ctx.shadowBlur = 0;
       ctx.strokeStyle = '#334155';
-    } else {
-      ctx.strokeStyle = baseCol;
+      ctx.lineWidth = bw;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      return;
     }
-    ctx.lineWidth = Math.max(2, w * s);
+    if (!lowGfx) {
+      ctx.save();
+      ctx.globalAlpha *= (this.portalGodActive || this.trueGodActive ? 0.24 : 0.16);
+      ctx.strokeStyle = glowCol;
+      ctx.lineWidth = bw + (this.portalGodActive || this.trueGodActive ? 10 : 6) * s;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.strokeStyle = baseCol;
+    ctx.lineWidth = bw;
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-    ctx.restore();
   };
+
   ctx.globalAlpha = prevAlpha * 0.78;
   if (!eaten.lLeg) { drawBoneSafe(this.hip, this.lKnee, 9 + wBoost, 'lLeg'); drawBoneSafe(this.lKnee, this.lFoot, 8 + wBoost, 'lLeg'); drawFurOnBone(this.lKnee, this.lFoot); }
   if (!eaten.lArm) { drawBoneSafe(this.chest, this.lElbow, 8 + wBoost, 'lArm'); drawBoneSafe(this.lElbow, this.lHand, 7.5 + wBoost, 'lArm'); drawFurOnBone(this.lElbow, this.lHand); }
