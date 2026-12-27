@@ -942,3 +942,45 @@ if (focusCam.type === 'evilAbyss') {
 }
 
 requestAnimationFrame(tick);
+
+// Tự động hiện và ẩn thanh công cụ ở mép dưới.
+(() => {
+ const bar = $('gameToolbar') || document.querySelector('.toolbar');
+ const popover = $('settingsPopover');
+ if (!bar || !popover) return;
+
+ let hideTimer = null;
+ let mouseOverBar = false;
+
+ function showBar() {
+   bar.classList.add('visible');
+   clearTimeout(hideTimer);
+   hideTimer = setTimeout(() => {
+     const popoverOpen = !popover.classList.contains('hidden');
+     if (!mouseOverBar && !popoverOpen && !bar.querySelector(':focus-visible')) {
+       bar.classList.remove('visible');
+     }
+   }, 2500);
+ }
+
+ window.addEventListener('pointermove', (e) => {
+   if (e.pointerType === 'mouse' && e.clientY >= window.innerHeight - 55) showBar();
+ });
+ bar.addEventListener('pointerenter', (e) => {
+   if (e.pointerType !== 'mouse') return;
+   mouseOverBar = true;
+   clearTimeout(hideTimer);
+   bar.classList.add('visible');
+ });
+ bar.addEventListener('pointerleave', (e) => {
+   if (e.pointerType !== 'mouse') return;
+   mouseOverBar = false;
+   showBar();
+ });
+ bar.addEventListener('focusin', showBar);
+ bar.addEventListener('focusout', showBar);
+ window.addEventListener('touchstart', (e) => {
+   if (e.touches[0] && e.touches[0].clientY >= window.innerHeight - 65) showBar();
+ }, { passive: true });
+ new MutationObserver(showBar).observe(popover, { attributes: true, attributeFilter: ['class'] });
+})();
