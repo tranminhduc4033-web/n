@@ -1213,8 +1213,10 @@ Fighter.prototype.startAttack = function(type) {
 };
 
 Fighter.prototype.pushAfterimage = function(alpha) {
-  if (afterimages.length > (lowGfx ? 10 : 20)) {
-    freeAfterimage(afterimages[0]);
+  const aCap = gfxLevel === 0 ? 0 : (gfxLevel === 1 ? 6 : (gfxLevel === 3 ? 28 : 20));
+  if (aCap <= 0) return;
+  while (afterimages.length >= aCap) {
+    if (typeof freeAfterimage === 'function') freeAfterimage(afterimages[0]);
     afterimages.shift();
   }
   const a = allocAfterimage();

@@ -426,7 +426,7 @@ Fighter.prototype.draw = function(ctx) {
     ctx.restore();
   }
 
-  if (this.isAttackActive() && this.trail) {
+  if (gfxLevel >= 2 && this.isAttackActive() && this.trail) {
     const keys = ['kick', 'spinKick', 'dropKick', 'trip', 'wallAmbush'].includes(this.attackType) ? [this.canUse('rLeg') ? 'rFoot' : 'lFoot'] : [this.canUse('rArm') ? 'rHand' : 'lHand'];
     for (const k of keys) {
       const arr = this.trail[k]; if (!arr || arr.length < 2) continue;
@@ -1964,7 +1964,7 @@ function drawWorldFX() {
 
   for (const pr of projectiles) {
     ctx.save();
-    if (pr.trail && pr.trail.length > 1) {
+    if (gfxLevel >= 1 && pr.trail && pr.trail.length > 1) {
       ctx.strokeStyle = pr.kind === 'divineArrow' ? 'rgba(254,240,138,.75)' : (pr.kind === 'shrinkRay' ? 'rgba(232,121,249,.5)' : (pr.kind === 'darkOrb' ? 'rgba(168,85,247,.55)' : (pr.kind === 'dragonMeteor' ? (pr.elem === 'fire' ? 'rgba(249,115,22,.55)' : 'rgba(56,189,248,.55)') : (pr.kind === 'meteor' ? 'rgba(249,115,22,.48)' : (pr.big ? 'rgba(254,240,138,.5)' : 'rgba(203,213,225,.35)')))));
       ctx.lineWidth = pr.kind === 'meteor' || pr.kind === 'dragonMeteor' ? 24 : (pr.big ? 12 : (pr.kind === 'divineArrow' ? 10 : (pr.kind === 'shrinkRay' || pr.kind === 'darkOrb' ? 8 : 3)));
       ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(pr.trail[0].x, pr.trail[0].y); for (const pt of pr.trail) ctx.lineTo(pt.x, pt.y); ctx.stroke();

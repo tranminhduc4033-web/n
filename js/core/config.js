@@ -431,10 +431,17 @@ function ensureAudio() {
     audioCtx = new AC();
     audioMasterGain = audioCtx.createGain();
     audioMasterGain.gain.value = 0.90;
-    audioMasterGain.connect(audioCtx.destination);
+    const comp = audioCtx.createDynamicsCompressor();
+    comp.threshold.value = -14;
+    comp.knee.value = 18;
+    comp.ratio.value = 8;
+    comp.attack.value = 0.003;
+    comp.release.value = 0.15;
+    audioMasterGain.connect(comp);
+    comp.connect(audioCtx.destination);
     if (audioCtx.createMediaStreamDestination) {
       audioDest = audioCtx.createMediaStreamDestination();
-      audioMasterGain.connect(audioDest);
+      comp.connect(audioDest);
     }
     const len = audioCtx.sampleRate * 2;
     sharedNoiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);

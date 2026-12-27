@@ -1178,7 +1178,7 @@ Registry.runUpdatePassive(this, all, dt);
   // 18. Bleed & Assassin
   if (this.bleedTimer > 0) {
     this.bleedTimer -= dt; this.bleedTick -= dt;
-    if (Math.random() < 0.45) spawnParts(this.chest.x + rand(-8, 8), this.chest.y + rand(-8, 8), '#dc2626', 1, 2.5, 16, 2.8);
+    if (gfxLevel >= 1 && Math.random() < (gfxLevel === 1 ? 0.2 : 0.45)) spawnParts(this.chest.x + rand(-8, 8), this.chest.y + rand(-8, 8), '#dc2626', 1, 2.5, 16, 2.8);
     if (this.bleedTick <= 0) {
       this.bleedTick = 0.35;
       dealDamage(this.bleedOwner, this, Math.max(2, this.totalMaxHp() * 0.014), this.chest.x, this.chest.y, 0, 0, false, 'hit', null, 'torso', false, false, false, false, false, true);

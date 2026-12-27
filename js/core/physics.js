@@ -22,6 +22,7 @@ let isWindmillMap = false;
 let simSpeed = 0.75;
 let softness = 1.0;
 let lowGfx = false;
+let gfxLevel = 2; // 0: Siêu nhẹ, 1: Nhẹ, 2: Cao, 3: Siêu nét
 let showPopups = true;
 let showDamage = true;
 let chaosMode = false;

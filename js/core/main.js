@@ -125,7 +125,14 @@ $('btnPopups').onclick = () => { showPopups = !showPopups; updateToggleBtn('btnP
 $('btnDmg').onclick = () => { showDamage = !showDamage; updateToggleBtn('btnDmg', showDamage); };
 $('btnChaos').onclick = () => { chaosMode = !chaosMode; updateToggleBtn('btnChaos', chaosMode, 'Hỗn loạn', 'Vừa'); };
 $('btnLowG').onclick = () => { lowGravity = !lowGravity; updateToggleBtn('btnLowG', lowGravity); };
-$('btnGfx').onclick = () => { lowGfx = !lowGfx; updateToggleBtn('btnGfx', !lowGfx, 'Cao', 'Nhẹ'); };
+const GFX_NAMES = ['Siêu nhẹ', 'Nhẹ', 'Cao', 'Siêu nét'];
+$('btnGfx').onclick = () => {
+  gfxLevel = (gfxLevel + 1) % 4;
+  lowGfx = gfxLevel <= 1;
+  if (gfxLevel === 0) decals.length = 0;
+  updateToggleBtn('btnGfx', gfxLevel >= 2, GFX_NAMES[gfxLevel], GFX_NAMES[gfxLevel]);
+  resize();
+};
 $('btnAutoZoom').onclick = () => { autoZoom = !autoZoom; updateToggleBtn('btnAutoZoom', autoZoom); };
 $('btnPause').onclick = () => {
   paused = !paused;
@@ -600,7 +607,9 @@ window.addEventListener('pointerup', () => { dragNode = null; });
 let curDpr = 1;
 function resize() {
   if (isRecording) return;
-  const w = canvas.parentElement; curDpr = Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2);
+  const w = canvas.parentElement;
+  const maxDpr = gfxLevel === 0 ? 1.0 : (gfxLevel === 1 ? 1.15 : (gfxLevel === 3 ? 2.0 : 1.35));
+  curDpr = gfxLevel === 3 ? Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2.0) : Math.min(window.devicePixelRatio || 1, maxDpr);
   canvas.width = Math.floor(w.clientWidth * curDpr); canvas.height = Math.floor(w.clientHeight * curDpr);
   ctx.setTransform(curDpr, 0, 0, curDpr, 0, 0);
 }
@@ -929,13 +938,13 @@ if (focusCam.type === 'evilAbyss') {
   const screenRatio = vw / Math.max(1, vh), baseRatio = W / H;
   const drawW = screenRatio > baseRatio ? H * screenRatio : W;
   const extraW = (drawW - W) / 2;
-  viewScale = vh / H || 1;
-  viewOffX = (vw - drawW * viewScale) * 0.5 + extraW * viewScale;
-  viewOffY = 0;
+  viewScale = (screenRatio > baseRatio ? vh / H : Math.min(vw / W, vh / H)) || 1;
+  viewOffX = (vw - W * viewScale) * 0.5;
+  viewOffY = (vh - H * viewScale) * 0.5;
   const sx = (Math.random() - 0.5) * shake * 2, sy = (Math.random() - 0.5) * shake * 2;
 
   ctx.save(); ctx.translate(viewOffX + sx * viewScale, viewOffY + sy * viewScale); ctx.scale(viewScale, viewScale);
-  ctx.save(); ctx.beginPath(); ctx.rect(-extraW, 0, drawW, H); ctx.clip(); ctx.translate(W / 2, H / 2); ctx.scale(camZoom, camZoom); ctx.translate(-camX, -camY);
+  ctx.save(); ctx.beginPath(); ctx.rect(screenRatio > baseRatio ? -extraW : 0, 0, screenRatio > baseRatio ? drawW : W, H); ctx.clip(); ctx.translate(W / 2, H / 2); ctx.scale(camZoom, camZoom); ctx.translate(-camX, -camY);
   drawArena(); drawWorldFX(); for (const f of fighters) f.draw(ctx);
   if (dragNode) { ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(dragNode.x, dragNode.y); ctx.lineTo(pointerX, pointerY); ctx.stroke(); ctx.setLineDash([]); }
   ctx.restore();
@@ -1015,4 +1024,36 @@ requestAnimationFrame(tick);
  new MutationObserver(() => { if (bar.classList.contains('visible')) showBar(); })
    .observe(popover, { attributes: true, attributeFilter: ['class'] });
  hideBar();
+})();
+
+
+// Giữ màn hình sáng khi đang xem hoặc chạy Giải Đấu.
+(() => {
+  if (!('wakeLock' in navigator)) return;
+  let lock = null;
+  let pending = false;
+  const watching = () => typeof Tournament !== 'undefined' &&
+    (Tournament.active || (Tournament.overlayEl && Tournament.overlayEl.style.display === 'flex'));
+
+  async function syncWakeLock() {
+    if (!watching() || document.visibilityState !== 'visible') {
+      if (lock) { const current = lock; lock = null; await current.release().catch(() => {}); }
+      return;
+    }
+    if (lock || pending) return;
+    pending = true;
+    try {
+      const current = await navigator.wakeLock.request('screen');
+      if (!watching() || document.visibilityState !== 'visible') {
+        await current.release();
+      } else {
+        lock = current;
+        current.addEventListener('release', () => { if (lock === current) lock = null; });
+      }
+    } catch {} finally { pending = false; }
+  }
+
+  document.addEventListener('click', syncWakeLock);
+  document.addEventListener('visibilitychange', syncWakeLock);
+  setInterval(() => { if (lock || watching()) syncWakeLock(); }, 2000);
 })();

@@ -119,7 +119,7 @@ function spawnDmg(x, y, val, color = '#f8fafc', crit = false) {
 }
 
 function spawnParts(x, y, color, n, sp = 7, life = 24, sz = 3.5) {
-  const cap = lowGfx ? 95 : 190;
+  const cap = gfxLevel === 0 ? 40 : (gfxLevel === 1 ? 90 : (gfxLevel === 3 ? 280 : 190));
   for (let i = 0; i < n && particles.length < cap; i++) {
     const a = Math.random() * 6.283, v = rand(0.3, 1) * sp;
     const p = allocParticle();
@@ -131,7 +131,7 @@ function spawnParts(x, y, color, n, sp = 7, life = 24, sz = 3.5) {
 }
 
 function spawnSparks(x, y, nx, ny, color, n = 10, sp = 10) {
-  const cap = lowGfx ? 95 : 190;
+  const cap = gfxLevel === 0 ? 40 : (gfxLevel === 1 ? 90 : (gfxLevel === 3 ? 280 : 190));
   const ba = Math.atan2(ny, nx);
   for (let i = 0; i < n && particles.length < cap; i++) {
     const a = ba + rand(-0.9, 0.9), v = rand(0.35, 1.15) * sp;
@@ -144,6 +144,7 @@ function spawnSparks(x, y, nx, ny, color, n = 10, sp = 10) {
 }
 
 function spawnRing(x, y, color, maxR = 48, lw = 4) {
+  if (gfxLevel === 0 && rings.length > 8) return;
   rings.push({ x, y, r: 6, maxR, color, lineW: lw, life: 1 });
 }
 
@@ -155,7 +156,9 @@ function spawnArmorShards(x, y, color, n = 6) {
 
 function addDecal(x, y, kind, r = 14) {
   if (isGravityRoom) return;
-  if (decals.length > 36) decals.shift();
+  const dCap = gfxLevel === 0 ? 0 : (gfxLevel === 1 ? 10 : (gfxLevel === 3 ? 50 : 36));
+  if (dCap <= 0) return;
+  while (decals.length >= dCap) decals.shift();
   const sy = getSurf(x, y);
   if (sy > H) return;
   const drops = kind === 'blood' ? Array.from({ length: 4 }, () => ({ ox: rand(-r, r), oy: rand(-2, 3), rx: rand(2, r * 0.45), ry: rand(1, r * 0.18) })) : null;
