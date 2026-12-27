@@ -497,25 +497,19 @@ Fighter.prototype.draw = function(ctx) {
 
   const prevAlpha = ctx.globalAlpha, wBoost = this.werewolfActive ? 3.5 : 0;
 
+  setGlow(ctx, glowCol, this.dead ? 9 : (this.portalGodActive || this.trueGodActive ? 24 : 15));
+
   const drawBoneSafe = (a, b, w, pk) => {
-    const bw = Math.max(2, w * s);
+    ctx.save();
     if (P[pk].broken) {
+      ctx.shadowBlur = 0;
       ctx.strokeStyle = '#334155';
-      ctx.lineWidth = bw;
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-      return;
+    } else {
+      ctx.strokeStyle = baseCol;
     }
-    if (!lowGfx) {
-      ctx.save();
-      ctx.globalAlpha *= (this.portalGodActive || this.trueGodActive ? 0.24 : 0.16);
-      ctx.strokeStyle = glowCol;
-      ctx.lineWidth = bw + (this.portalGodActive || this.trueGodActive ? 10 : 6) * s;
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-      ctx.restore();
-    }
-    ctx.strokeStyle = baseCol;
-    ctx.lineWidth = bw;
+    ctx.lineWidth = Math.max(2, w * s);
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.restore();
   };
 
   ctx.globalAlpha = prevAlpha * 0.78;
