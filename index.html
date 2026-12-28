@@ -5,6 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Stickman Ragdoll Arena v13 — True God, Defy Heaven & MVP Stats</title>
 <style>
+  /* [FIX ĐỒNG BỘ MÀU THANH CUỘN & MENU DROPDOWN] */
+  html, body, select, input, textarea { color-scheme: dark; }
+  * { scrollbar-width: thin; scrollbar-color: #38bdf8 #0a111e; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #080d18; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb {
+    background: #1e293b;
+    border-radius: 4px;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #38bdf8;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+  }
+  ::-webkit-scrollbar-corner { background: #080d18; }
   :root {
     --bg: #070a10;
     --panel: #0f1623;
@@ -627,6 +642,77 @@
     font-size: 11.5px;
     color: var(--muted);
   }
+
+  /* === START SCREEN & CLEANER MENU (CÁCH 3) === */
+  .settings-popover { z-index: 80; }
+  .start-overlay {
+    position: fixed; inset: 0; z-index: 65;
+    display: flex; align-items: center; justify-content: flex-start;
+    padding: 28px 6vw;
+    background: linear-gradient(95deg, rgba(4, 7, 15, 0.94) 0%, rgba(7, 11, 22, 0.78) 44%, rgba(4, 7, 15, 0.22) 100%);
+    backdrop-filter: blur(2.5px);
+  }
+  .start-overlay.hidden { display: none; }
+  .start-panel {
+    width: min(400px, 100%);
+    display: flex; flex-direction: column; gap: 20px;
+  }
+  .start-brand { display: flex; flex-direction: column; gap: 7px; }
+  .start-ver {
+    align-self: flex-start;
+    font-size: 10.5px; font-weight: 800; letter-spacing: 0.9px;
+    padding: 3px 10px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16); color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.42);
+  }
+  .start-title {
+    font-size: clamp(28px, 4.2vw, 40px); font-weight: 900; line-height: 1.06;
+    letter-spacing: 0.6px;
+    background: linear-gradient(135deg, #fde047 0%, #38bdf8 52%, #fb7185 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 6px 20px rgba(56, 189, 248, 0.25));
+  }
+  .start-sub { font-size: 12.5px; color: #94a3b8; }
+  .start-actions { display: flex; flex-direction: column; gap: 10px; }
+  .start-btn {
+    width: 100%; padding: 13px 16px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 14px; font-weight: 800; text-align: left;
+    background: rgba(16, 25, 42, 0.92);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    color: #e2e8f0;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s, background 0.15s;
+  }
+  .start-btn:hover { transform: translateX(5px); border-color: #38bdf8; box-shadow: 0 12px 28px rgba(56, 189, 248, 0.24); }
+  .start-btn.tower {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(239, 68, 68, 0.18));
+    border-color: rgba(251, 191, 36, 0.55); color: #fef3c7;
+  }
+  .start-btn.tower:hover { border-color: #fde047; box-shadow: 0 12px 30px rgba(245, 158, 11, 0.32); }
+  .start-btn.dev {
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(129, 140, 248, 0.18));
+    border-color: rgba(56, 189, 248, 0.55); color: #e0f2fe;
+  }
+  .start-btn small { font-size: 11px; font-weight: 700; color: #94a3b8; }
+  .start-btn.tower small { color: #fde047; }
+  .start-corner {
+    position: fixed; right: 18px; bottom: 18px;
+    display: flex; gap: 10px; z-index: 66;
+  }
+  .start-circle {
+    width: 44px; height: 44px; border-radius: 50%; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.4);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  }
+  .start-circle:hover { border-color: #fde047; transform: scale(1.06); }
+  @media (max-width: 640px) {
+    .start-overlay { justify-content: center; background: rgba(5, 8, 16, 0.84); }
+    .start-brand { align-items: center; text-align: center; }
+    .start-ver { align-self: center; }
+  }
 </style>
 </head>
 <body>
@@ -655,9 +741,9 @@
   <div class="toolbar" id="gameToolbar" inert>
     <div class="toolbar-content">
     <div class="tb-group">
+      <button id="btnHome">🏠 Trang đầu</button>
       <button id="btnMenu">⚙ Menu</button>
       <button id="btnFullscreen">⛶ Toàn màn hình</button>
-      <button id="btnTour">🏆 Giải Đấu</button>
       <button id="btnReset">↻ Đấu lại</button>
       <button id="btnRandAll" class="random-btn">🎲 Random</button>
     </div>
@@ -684,7 +770,48 @@
   </div>
 </div>
 
-<div class="menu-overlay" id="menuOverlay">
+<!-- MÀN HÌNH MỞ ĐẦU -->
+<div class="start-overlay" id="startOverlay">
+  <div class="start-panel">
+    <div class="start-brand">
+      <span class="start-ver">STICKMAN PHYSICS · v13</span>
+      <div class="start-title">STICKMAN<br>RAGDOLL ARENA</div>
+      <div class="start-sub">Đấu trường ragdoll hỗn chiến · Tùy biến võ công &amp; thần binh</div>
+    </div>
+
+    <div class="start-actions">
+      <button id="btnStartTabs" class="start-btn" style="border-color:rgba(34,197,94,.55);background:linear-gradient(135deg,rgba(34,197,94,.22),rgba(56,189,248,.16));">
+        <span>⚔️ Chiến Trường (TABS 2.5D)</span>
+        <small>Dàn quân 2 phe</small>
+      </button>
+      <button id="btnStartTower" class="start-btn tower">
+        <span>🗼 Leo Tháp (100 Tầng)</span>
+        <small id="lblStartTower">Tầng 1/100</small>
+      </button>
+      <button id="btnStartDev" class="start-btn dev">
+        <span>🛠️ Xưởng Tướng (Tự Do)</span>
+        <small>Chỉnh Build &amp; Test</small>
+      </button>
+      <button id="btnStartQuick" class="start-btn">
+        <span>🎲 Đấu Nhanh (Random)</span>
+        <small>Vào trận ngay</small>
+      </button>
+      <button id="btnStartSettings" class="start-btn">
+        <span>⚙️ Cài Đặt</span>
+        <small>Âm thanh · Đồ họa</small>
+      </button>
+    </div>
+  </div>
+
+  <div class="start-corner">
+    <button id="btnStartMute" class="start-circle" title="Bật / Tắt Âm thanh">🔇</button>
+    <button id="btnStartMusic" class="start-circle" title="Đổi Nhạc nền">🎵</button>
+    <button id="btnStartFs" class="start-circle" title="Toàn màn hình">⛶</button>
+  </div>
+</div>
+
+<div class="menu-overlay hidden" id="menuOverlay">
+
   <div class="menu-box">
     <div class="menu-header">
       <div class="menu-title">STICKMAN RAGDOLL ARENA v13 — True God; Defy Heaven</div>
@@ -708,6 +835,7 @@
             <option value="gravityRoom">Phòng Trọng Lực</option>
             <option value="destructible">Phá Hủy (Hư Vô)</option>
             <option value="windmill">Cối Xay Gió (Hư Vô)</option>
+            <option value="wide">Map Rộng (3× · Thành Cổ)</option>
           </select>
         </label>
         <label class="ctrl"><input id="chkDrops" type="checkbox" checked /> Rơi vũ khí</label>
@@ -773,6 +901,7 @@
 <script src="js/content/skills/parasite.js"></script>
 <script src="js/content/skills/cursed_doll.js"></script>
 <script src="js/content/skills/apostle.js"></script>
+<script src="js/content/skills/clumsy_and_moonwalk.js"></script>
 
 <!-- CONTENT PLUGINS (Thêm file mới trong js/content/weapons/, js/content/skills/, js/content/gods/ tại đây) -->
 <!-- Ví dụ:
@@ -790,7 +919,24 @@
 <script src="js/content/skills/blacksmith.js"></script>
 <script src="js/content/skills/voodoo_link.js"></script>
 <script src="js/content/skills/limb_transplant.js"></script>
-<script src="js/core/tournament.js"></script>
+<script src="js/content/skills/self_sabotage_pack.js"></script>
+<script src="js/content/armors/silver_armor.js"></script>
+<script src="js/content/weapons/silver_sword.js"></script>
+<script src="js/content/weapons/silver_pistol.js"></script>
+<script src="js/content/skills/silver_bullet.js"></script>
+<script src="js/content/skills/ma_soi.js"></script>
+<script src="js/content/skills/basic_tackle_oil.js"></script>
+<script src="js/content/skills/elemental_combo.js"></script>
+<script src="js/content/skills/tech_pack.js"></script>
+<script src="js/content/skills/summon_pack.js"></script>
+<script src="js/content/weapons/caveman_club.js"></script>
+<script src="js/content/skills/caveman.js"></script>
+<script src="js/content/skills/horse_rider.js"></script>
+<script src="js/core/points.js"></script>
+<script src="js/core/tower_floors.js"></script>
+<script src="js/core/tower.js"></script>
+<script src="js/core/menu_ui.js"></script>
+<script src="js/core/tabs.js"></script>
 <script src="js/core/main.js"></script>
 </body>
 </html>

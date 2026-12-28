@@ -69,7 +69,7 @@
       if (fighter.weaponId !== 'destroyScythe' || fighter.dead || fighter.absoluteStunTimer > 0) return;
       const d = fighter.pluginData;
       d._dsSlashCd = Math.max(0, (d._dsSlashCd === undefined ? 10.0 : d._dsSlashCd) - dt);
-      if (d._dsSlashCd <= 0 && all.some(o => o !== fighter && !o.dead)) {
+      if (d._dsSlashCd <= 0 && all.some(o => o !== fighter && !o.dead && !Registry.isFriendly(fighter, o))) {
         d._dsSlashCd = 12.0;
         worldSlashes.push({ life: 0.9, maxLife: 0.9, owner: fighter });
         flashAlpha = 0.65;
@@ -77,7 +77,7 @@
         playSFX('excalibur');
         spawnPopup(W / 2, CEIL + 80, '⚔ CHÉM ĐÔI THẾ GIỚI (-50% HP)!', '#e879f9', 26);
         for (const en of all) {
-          if (en === fighter || en.dead) continue;
+          if (en === fighter || en.dead || Registry.isFriendly(fighter, en)) continue;
           const loss = en.totalMaxHp() * 0.50;
           const maxTot = Math.max(1, en.totalMaxHp());
           for (const p of Object.values(en.parts)) p.hp = Math.max(0, p.hp - loss * (p.max / maxTot));
@@ -174,7 +174,7 @@
           fighter.updateBoneLens();
           fighter.stun = 0;
           fighter.state = 'RUN';
-          if (koTimer > 0 && all.some(o => o !== fighter && !o.dead)) { koTimer = 0; winnerText = ''; }
+          if (koTimer > 0 && all.some(o => o !== fighter && !o.dead && !Registry.isFriendly(fighter, o))) { koTimer = 0; winnerText = ''; }
           flashAlpha = 0.85;
           shake = 26;
           playSFX('demon');
@@ -189,7 +189,7 @@
         if (d._dgOrbs[i] > 0) d._dgOrbs[i] = Math.max(0, d._dgOrbs[i] - dt);
       }
       for (const o of all) {
-        if (o === fighter || o.dead) continue;
+        if (o === fighter || o.dead || Registry.isFriendly(fighter, o)) continue;
         if (dist(o.chest.x, o.chest.y, fighter.chest.x, fighter.chest.y) < 62 * fighter.scale) {
           const idx = d._dgOrbs.findIndex(t => t <= 0);
           if (idx >= 0) {
@@ -199,7 +199,7 @@
         }
       }
       d._dgBlastCd = Math.max(0, (d._dgBlastCd || 0) - dt);
-      if (d._dgBlastCd <= 0 && fighter.absoluteStunTimer <= 0 && all.some(o => o !== fighter && !o.dead)) {
+      if (d._dgBlastCd <= 0 && fighter.absoluteStunTimer <= 0 && all.some(o => o !== fighter && !o.dead && !Registry.isFriendly(fighter, o))) {
         d._dgBlastCd = 25.0;
         queueCam({ type: 'destroyBlast', fighter, timer: 1.9, maxTimer: 1.9 });
         playSFX('demon');
@@ -228,7 +228,7 @@
       f.hp = Math.max(1, Math.round(f.totalHp()));
       const dmg = f.stat('damage') * 20;
       for (const en of fighters) {
-        if (en === f || en.dead) continue;
+        if (en === f || en.dead || Registry.isFriendly(f, en)) continue;
         dealDamage(f, en, dmg, en.chest.x, en.chest.y, (en.hip.x >= f.hip.x ? 1 : -1) * 28, -16, true, 'explode', 'HỦY DIỆT!!', 'torso', false, false, true, true, false, false, false, 0, true);
       }
       for (const dr of dragons) {
@@ -429,7 +429,7 @@
       if (fc.type !== 'destroyBlast') return false;
       ctx.save();
       ctx.fillStyle = `rgba(38,6,58,${0.45 + t * 0.35})`;
-      ctx.fillRect(0, 0, W, H);
+      ctx.fillRect(-1000, 0, W + 2000, H);
       ctx.font = '900 38px system-ui';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#f5d0fe';

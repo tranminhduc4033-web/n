@@ -121,7 +121,8 @@ const Registry = {
   isFriendly(a, b) {
     if (!a || !b) return false;
     if (a === b) return true;
-    const list = this._hooks ? (this._hooks.isFriendly || []) : this._everyDef();
+    this._ensureCache();
+    const list = this._hooks.isFriendly;
     for (let i = 0; i < list.length; i++) {
       if (typeof list[i].isFriendly === 'function' && list[i].isFriendly(a, b)) return true;
     }

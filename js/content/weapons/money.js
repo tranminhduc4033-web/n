@@ -15,21 +15,26 @@
     },
     onUpdatePassive(fighter, all, dt) {
       const d = fighter.pluginData;
-      if (d._crouchPickTimer > 0) {
-        d._crouchPickTimer -= dt;
-        if (d._crouchPickTimer <= 0 && d._luredBill) {
-          const idx = bills.indexOf(d._luredBill);
-          if (idx >= 0) bills.splice(idx, 1);
-          d._luredBill = null;
-          d._moneyDebuff = (d._moneyDebuff || 0) + 1;
-          playSFX('snap');
-          const pct = Math.min(90, d._moneyDebuff * 5);
-          spawnPopup(fighter.head.x, fighter.head.y - 26, `NHẶT TIỀN (-${pct}% DAME)!`, '#4ade80', 13);
-        }
-        return;
-      }
       if (fighter.dead || fighter.weaponId === 'money' || fighter.stun > 0 || fighter.absoluteStunTimer > 0 || fighter.freezeTimer > 0 || isGravityRoom) {
         d._luredBill = null;
+        d._crouchPickTimer = 0;
+        if (fighter.state === 'SHOELACE') fighter.state = 'RUN';
+        return;
+      }
+      if (d._crouchPickTimer > 0) {
+        d._crouchPickTimer -= dt;
+        if (d._crouchPickTimer <= 0) {
+          if (fighter.state === 'SHOELACE') fighter.state = 'RUN';
+          if (d._luredBill) {
+            const idx = bills.indexOf(d._luredBill);
+            if (idx >= 0) bills.splice(idx, 1);
+            d._luredBill = null;
+            d._moneyDebuff = (d._moneyDebuff || 0) + 1;
+            playSFX('snap');
+            const pct = Math.min(90, d._moneyDebuff * 5);
+            spawnPopup(fighter.head.x, fighter.head.y - 26, `NHẶT TIỀN (-${pct}% DAME)!`, '#4ade80', 13);
+          }
+        }
         return;
       }
       if (!bills.length) { d._luredBill = null; return; }
@@ -63,10 +68,6 @@
       pullRel(fighter.chest, fighter.hip, hx + f * 24 * s, hy - 12 * s, 0.22, 0.24, 0.3);
       pullRel(fighter.head, fighter.chest, fighter.chest.x + f * 14 * s, fighter.chest.y - 5 * s, 0.22, 0.24, 0.25);
       if (fighter.canUse('rArm')) pullRel(fighter.rHand, fighter.chest, hx + f * 18 * s, sy - 5, 0.26, 0.24, 0.2);
-      if (pd._moneyLeft <= 0) {
-        fighter.weaponId = 'none';
-        spawnPopup(fighter.head.x, fighter.head.y - 42, 'HẾT TIỀN (0/20)!', '#fca5a5', 13);
-      }
       return true;
     },
   });

@@ -18,6 +18,8 @@ let isGravityRoom = false;
 let isVoidMap = false;
 let isDestructibleMap = false;
 let isWindmillMap = false;
+let isWideMap = false;
+let wideProps = { trees: [], rocks: [], grasses: [] };
 
 let simSpeed = 0.75;
 let softness = 1.0;
@@ -38,6 +40,8 @@ function buildMap(id) {
   isVoidMap = false;
   isDestructibleMap = false;
   isWindmillMap = false;
+  isWideMap = false;
+  wideProps = { trees: [], rocks: [], grasses: [] };
   WALL_L = 44;
   WALL_R = W - 44;
   CEIL = 34;
@@ -45,9 +49,9 @@ function buildMap(id) {
 
   const base = () => [
     { x: WALL_L, y: FLOOR, w: WALL_R - WALL_L, h: 60, floor: true, lava: isLavaMap },
-    { x: 0, y: 0, w: WALL_L, h: H, wall: true },
-    { x: WALL_R, y: 0, w: W - WALL_R, h: H, wall: true },
-    { x: 0, y: 0, w: W, h: CEIL, ceil: true },
+    { x: isWideMap ? WALL_L - 60 : 0, y: 0, w: isWideMap ? 60 : WALL_L, h: H, wall: true },
+    { x: WALL_R, y: 0, w: isWideMap ? 60 : W - WALL_R, h: H, wall: true },
+    { x: isWideMap ? WALL_L - 60 : 0, y: 0, w: isWideMap ? WALL_R - WALL_L + 120 : W, h: CEIL, ceil: true },
   ];
 
   if (id === 'empty') {
@@ -112,6 +116,22 @@ function buildMap(id) {
         maxHp: 7000,
         destroyed: false,
       });
+    }
+  } else if (id === 'wide') {
+    isWideMap = true;
+    WALL_L = -1068;
+    WALL_R = 2268;
+    platforms = [...base()];
+    wideProps = { lamps: [], buildings: [] };
+    for (let x = WALL_L + 150; x <= WALL_R - 150; x += 280) {
+      wideProps.lamps.push({
+        x, h: rand(235, 265),
+        col: Math.random() < 0.28 ? '#7dd3fc' : '#fde68a',
+        flicker: Math.random() < 0.18,
+      });
+    }
+    for (let x = WALL_L; x < WALL_R; x += rand(130, 210)) {
+      wideProps.buildings.push({ x, w: rand(95, 165), h: rand(120, 280) });
     }
   } else if (id === 'windmill') {
     isVoidMap = true;
@@ -259,10 +279,12 @@ function solveLink(a, b, len, st = 0.92) {
 }
 
 function kneeFwd(hip, knee, foot, f) {
-  if (Math.abs(foot.x - hip.x) < 4) return;
   const mx = (hip.x + foot.x) * 0.5;
-  if (f === 1 && knee.x < mx + 1.5) knee.x += ((mx + Math.abs(mx - knee.x) * 0.45 + 2) - knee.x) * 0.42;
-  else if (f === -1 && knee.x > mx - 1.5) knee.x += ((mx - Math.abs(knee.x - mx) * 0.45 - 2) - knee.x) * 0.42;
+  const s = Math.hypot(knee.x - hip.x, knee.y - hip.y) / 28 || 1;
+  const targetX = mx + f * Math.max(0.35, 1.2 * s);
+  if ((f === 1 && knee.x < targetX) || (f === -1 && knee.x > targetX)) {
+    knee.x += (targetX - knee.x) * 0.22;
+  }
 }
 
 function resolveBox(n) {

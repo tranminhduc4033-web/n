@@ -10,6 +10,11 @@
 
   Registry.registerSkill({
     id: 'godSlayer',
+    onInitFighter(fighter) {
+      if (!fighter.skills.has('godSlayer')) return;
+      fighter.skills.delete('apostle');
+      for (const g of GOD_SKILLS) fighter.skills.delete(g);
+    },
     name: 'Sát Thần (Khắc Chế Thần)',
     cat: 'evolution',
     mp: 0,

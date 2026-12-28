@@ -200,6 +200,8 @@ const SKILLS = [
 const SMAP = Object.fromEntries(SKILLS.map(s => [s.id, s]));
 const DEATH_EXCL = ['unyielding', 'godForm', 'trueGod', 'evilGod', 'mainAnime', 'bloodGod', 'portalGod'];
 const PET_EXCL = ['dragonFire', 'dragonIce'];
+const GOD_SKILLS = ['godForm', 'trueGod', 'evilGod', 'bloodGod', 'portalGod', 'destroyGod'];
+const WOLF_EXCL = ['werewolf', 'maSoi'];
 
 const STAT_DEFS = [
   { key: 'height', label: 'Chiều cao', min: 60, max: 320, step: 1, unit: 'cm', basic: true },
@@ -209,17 +211,17 @@ const STAT_DEFS = [
   { key: 'attackSpeed', label: 'Tốc đánh', min: 0.20, max: 6.00, step: 0.05, unit: 'x', basic: true },
   { key: 'defense', label: 'Phòng thủ', min: 0, max: 300, step: 1, unit: '' },
   { key: 'hpRegen', label: 'Hồi HP/s', min: 0, max: 200, step: 0.5, unit: '' },
-  { key: 'mp', label: 'Max MP', min: 0, max: 2000, step: 10, unit: '' },
-  { key: 'mpRegen', label: 'Hồi MP/s', min: 0, max: 200, step: 1, unit: '' },
-  { key: 'kbResist', label: 'Kháng bay', min: 0, max: 100, step: 2, unit: '%' },
-  { key: 'tenacity', label: 'Kháng choáng', min: 0, max: 100, step: 5, unit: '%' },
-  { key: 'attackRange', label: 'Tầm đánh +', min: -30, max: 160, step: 2, unit: 'px' },
-  { key: 'accuracy', label: 'Chính xác', min: 5, max: 100, step: 2, unit: '%' },
+  { key: 'mp', label: 'Max MP', min: 0, max: 2000, step: 1, unit: '' },
+  { key: 'mpRegen', label: 'Hồi MP/s', min: 0, max: 200, step: 0.5, unit: '' },
+  { key: 'kbResist', label: 'Kháng bay', min: 0, max: 100, step: 1, unit: '%' },
+  { key: 'tenacity', label: 'Kháng choáng', min: 0, max: 100, step: 1, unit: '%' },
+  { key: 'attackRange', label: 'Tầm đánh +', min: -30, max: 160, step: 1, unit: 'px' },
+  { key: 'accuracy', label: 'Chính xác', min: 5, max: 100, step: 1, unit: '%' },
   { key: 'armorPen', label: 'Xuyên giáp', min: 0, max: 300, step: 1, unit: '' },
-  { key: 'critRate', label: 'Tỉ lệ chí mạng', min: 0, max: 100, step: 5, unit: '%' },
-  { key: 'critDamage', label: 'Dame chí mạng', min: 100, max: 1200, step: 10, unit: '%' },
-  { key: 'dodgeRate', label: 'Tỉ lệ né', min: 0, max: 98, step: 5, unit: '%' },
-  { key: 'cdr', label: 'Giảm hồi chiêu', min: 0, max: 95, step: 5, unit: '%' },
+  { key: 'critRate', label: 'Tỉ lệ chí mạng', min: 0, max: 100, step: 1, unit: '%' },
+  { key: 'critDamage', label: 'Dame chí mạng', min: 100, max: 1200, step: 1, unit: '%' },
+  { key: 'dodgeRate', label: 'Tỉ lệ né', min: 0, max: 95, step: 1, unit: '%' },
+  { key: 'cdr', label: 'Giảm hồi chiêu', min: 0, max: 95, step: 1, unit: '%' },
 ];
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -372,12 +374,15 @@ function randCfg(cfg) {
 
   const pool = [...SKILLS].sort(() => Math.random() - 0.5);
   const picked = [];
-  let hasDeath = false, hasPet = false, hasPlant = false;
+  let hasDeath = false, hasPet = false, hasPlant = false, hasWolf = false;
 
   for (const s of pool) {
     if (picked.length >= targetN) break;
     if (DEATH_EXCL.includes(s.id)) { if (hasDeath) continue; hasDeath = true; }
     if (PET_EXCL.includes(s.id)) { if (hasPet) continue; hasPet = true; }
+    if (WOLF_EXCL.includes(s.id)) { if (hasWolf) continue; hasWolf = true; }
+    if (s.id === 'godSlayer' && (picked.includes('apostle') || picked.some(id => GOD_SKILLS.includes(id)))) continue;
+    if ((s.id === 'apostle' || GOD_SKILLS.includes(s.id)) && picked.includes('godSlayer')) continue;
     if (s.id === 'stealArmor' && hasPlant) continue;
     if (s.id === 'plantMan' && picked.includes('stealArmor')) continue;
     if (s.id === 'plantMan') hasPlant = true;
@@ -423,6 +428,7 @@ let audioMasterGain = null;
 let audioDest = null;
 let sharedNoiseBuf = null;
 const sfxLastTime = {};
+let isAudioResuming = false;
 
 function ensureAudio() {
   if (!audioCtx) {
@@ -430,38 +436,37 @@ function ensureAudio() {
     if (!AC) return;
     audioCtx = new AC();
     audioMasterGain = audioCtx.createGain();
-    audioMasterGain.gain.value = 0.90;
+    audioMasterGain.gain.value = 0.65;
     const comp = audioCtx.createDynamicsCompressor();
-    comp.threshold.value = -14;
-    comp.knee.value = 18;
-    comp.ratio.value = 8;
-    comp.attack.value = 0.003;
-    comp.release.value = 0.15;
+    comp.threshold.value = -4;
+    comp.knee.value = 12;
+    comp.ratio.value = 2.5;
+    comp.attack.value = 0.005;
+    comp.release.value = 0.06;
     audioMasterGain.connect(comp);
     comp.connect(audioCtx.destination);
-    if (audioCtx.createMediaStreamDestination) {
-      audioDest = audioCtx.createMediaStreamDestination();
-      comp.connect(audioDest);
-    }
-    const len = audioCtx.sampleRate * 2;
+    const len = Math.floor(audioCtx.sampleRate * 0.5);
     sharedNoiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
     const data = sharedNoiseBuf.getChannelData(0);
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
   }
-  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-  try {
-    const buf = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
-    const src = audioCtx.createBufferSource();
-    src.buffer = buf; src.connect(audioMasterGain); src.start(0);
-  } catch (_) {}
+  if (audioCtx.state === 'suspended' && !isAudioResuming) {
+    isAudioResuming = true;
+    audioCtx.resume().then(() => { isAudioResuming = false; })
+      .catch(() => { isAudioResuming = false; });
+  }
 }
 
 function playSFX(type, p = 1) {
-  if (!soundOn || !audioCtx || !audioMasterGain) return;
-  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  if (!soundOn || !audioCtx || !audioMasterGain || audioCtx.state !== 'running') return;
 
   const nowMs = performance.now();
-  const minGap = type === 'chainsaw' ? 80 : (type === 'flame' || type === 'dragonIce' ? 70 : (type === 'hit' ? 24 : 0));
+  const gapMap = {
+    chainsaw: 80, flame: 70, dragonIce: 70,
+    hit: 35, slashCrit: 55, shatter: 65, repulsor: 55,
+    gun: 45, stun: 65, slap: 50, explode: 70, spit: 60, slipper: 60,
+  };
+  const minGap = gapMap[type] || 0;
   if (minGap > 0 && nowMs - (sfxLastTime[type] || 0) < minGap) return;
   sfxLastTime[type] = nowMs;
 

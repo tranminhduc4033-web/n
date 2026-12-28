@@ -49,7 +49,7 @@
       fighter.facing = m.dir;
       fighter.state = 'RUN';
       m.x += m.dir * 14.2;
-      m.y = hasSolidFloorAt(m.x) ? FLOOR - 24 : FLOOR - 24;
+      m.y = FLOOR - 24;
       if (Math.random() < 0.65) spawnParts(m.x - m.dir * 34, m.y + 12, '#cbd5e1', 1, 2.5, 12, 3.2);
 
       // Bốc đầu & kiểm tra 30% cắm đầu nổ

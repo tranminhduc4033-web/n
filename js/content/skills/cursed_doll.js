@@ -44,13 +44,20 @@
       }
     },
     onUpdateWorld() {
+      if (koTimer <= 0 && winnerText !== '') {
+        pendingDolls.length = 0;
+        return;
+      }
       while (pendingDolls.length) {
         const job = pendingDolls.shift();
         const v = job.victim, owner = job.owner;
         if (!v || !v.cfg) continue;
+        const hasHostileAfter = fighters.some(f => !f.dead && !Registry.isFriendly(owner, f));
+        if ((koTimer > 0 || winnerText !== '') && !hasHostileAfter) continue;
+
         const cloneCfg = JSON.parse(JSON.stringify(v.cfg));
         cloneCfg.name = 'Rối ' + v.name;
-        cloneCfg.skills = (cloneCfg.skills || []).filter(id => id !== 'cursedDoll' && !GOD_SKILLS.includes(id));
+        cloneCfg.skills = (cloneCfg.skills || []).filter(id => id !== 'cursedDoll' && id !== 'apostle' && !GOD_SKILLS.includes(id));
         const spawnX = clamp(v.hip.x, WALL_L + 60, WALL_R - 60);
         const spawnY = isGravityRoom ? H * 0.48 : Math.min(FLOOR - 75, getSurf(spawnX, v.hip.y) - 75);
         const doll = new Fighter(1000 + dollSeq++, cloneCfg, spawnX, spawnY, v.facing || 1);
@@ -58,12 +65,12 @@
         doll.pluginData._dollOwner = owner;
         doll.pluginData._isCursedDoll = true;
         fighters.push(doll);
-        if (koTimer > 0) {
+        if (koTimer > 0 || winnerText !== '') {
           const hasEnemy = fighters.some(f => !f.dead && f !== doll && !Registry.isFriendly(doll, f));
           if (hasEnemy) { koTimer = 0; winnerText = ''; }
         }
         spawnRing(spawnX, spawnY, '#a855f7', 130, 8);
-        spawnPopup(spawnX, spawnY - 36, `🪆 RỐI ${v.name.toUpperCase()} THAM CHIẾN!`, '#e879f9', 16);
+        spawnPopup(spawnX, spawnY - 36, `🪄 RỐI ${v.name.toUpperCase()} THAM CHIẾN!`, '#e879f9', 16);
         playSFX('demon');
       }
     },

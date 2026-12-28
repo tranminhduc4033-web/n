@@ -10,17 +10,17 @@
   function getEnemyTargets(self) {
     const out = [];
     for (const f of fighters) {
-      if (f !== self.owner && !f.dead) {
+      if (f !== self.owner && !f.dead && !Registry.isFriendly(self.owner, f)) {
         out.push({ kind: 'fighter', ref: f, x: f.hip.x, y: f.hip.y, cx: f.chest.x, cy: f.chest.y, scale: f.scale });
       }
     }
     for (const d of dragons) {
-      if (!d.dead && d.owner !== self.owner) {
+      if (!d.dead && d.owner !== self.owner && !Registry.isFriendly(self.owner, d.owner)) {
         out.push({ kind: 'dragon', ref: d, x: d.x, y: d.y, cx: d.x, cy: d.y - 14, scale: 1.8 });
       }
     }
     for (const p of Registry.getActivePets()) {
-      if (p !== self && !p.dead && p.owner !== self.owner) {
+      if (p !== self && !p.dead && p.owner !== self.owner && !Registry.isFriendly(self.owner, p.owner)) {
         out.push({ kind: 'pet', ref: p, x: p.x, y: p.y, cx: p.x, cy: p.y - 14, scale: p.scale || 1.5 });
       }
     }
@@ -67,7 +67,7 @@
       walkPhase: 0,
       hurtFlash: 0,
       takeDamage(rawDmg, atk, ix, iy) {
-        if (this.dead || atk === this.owner) return;
+        if (this.dead || atk === this.owner || Registry.isFriendly(this.owner, atk)) return;
         const dmg = Math.max(1, Number(rawDmg) || 0);
         this.hp = Math.max(0, this.hp - dmg);
         this.hurtFlash = 1;
@@ -133,7 +133,7 @@
 
         for (let bi = dragonBreaths.length - 1; bi >= 0; bi--) {
           const br = dragonBreaths[bi];
-          if (br.owner === r.owner || br.hitSet.has('rp' + r.id)) continue;
+          if (br.owner === r.owner || Registry.isFriendly(r.owner, br.owner) || br.hitSet.has('rp' + r.id)) continue;
           if (dist(br.x, br.y, r.x, r.y) < br.r + 56) {
             br.hitSet.add('rp' + r.id);
             r.takeDamage(7.5, br.owner, br.x, br.y);
@@ -227,74 +227,162 @@
         ctx.save();
         ctx.translate(r.x, r.y);
         if (r.facing === -1) ctx.scale(-1, 1);
-        ctx.scale(1.72, 1.72);
+        ctx.scale(1.75, 1.75);
+
         const col = r.hurtFlash > 0.25 ? '#ffffff' : '#15803d';
-        const belly = r.hurtFlash > 0.25 ? '#e2e8f0' : '#86efac';
+        const dark = r.hurtFlash > 0.25 ? '#cbd5e1' : '#064e3b';
+        const belly = r.hurtFlash > 0.25 ? '#e2e8f0' : '#bef264';
         const st = Math.sin(r.walkPhase) * 9;
+        const wag = Math.sin(simTime * 8 + r.id) * 3;
+        const jaw = r.maulTimer > 0 ? (0.34 + Math.sin(simTime * 28) * 0.16) : 0.08;
 
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 8;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(-16, -4);
-        ctx.quadraticCurveTo(-42, -12, -62, -2);
-        ctx.stroke();
+        const drawRaptorLeg = (hipX, shift, isBack) => {
+          const lx = hipX + shift;
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          // Đùi cơ bắp
+          ctx.fillStyle = isBack ? dark : col;
+          ctx.strokeStyle = '#052e16';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(hipX + shift * 0.3, 6, 7.5, 11, -0.35 + shift * 0.03, 0, 6.283);
+          ctx.fill();
+          ctx.stroke();
+          // Cẳng chân ngược khớp (digitigrade)
+          ctx.strokeStyle = isBack ? dark : col;
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          ctx.moveTo(hipX + 3 + shift * 0.4, 13);
+          ctx.lineTo(lx - 4, 21);
+          ctx.lineTo(lx + 1, 28);
+          ctx.stroke();
+          // Bàn chân & móng vuốt cong hình lưỡi liềm (sickle claw)
+          ctx.strokeStyle = '#052e16';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(lx + 1, 28); ctx.lineTo(lx + 8, 28.5);
+          ctx.stroke();
+          ctx.strokeStyle = '#fef9c3';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(lx + 2, 26);
+          ctx.quadraticCurveTo(lx + 7, 20, lx + 11, 24);
+          ctx.stroke();
+          ctx.restore();
+        };
 
-        ctx.strokeStyle = '#14532d';
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.moveTo(-6, 4);
-        ctx.lineTo(-10 - st, 18);
-        ctx.lineTo(-2 - st, 28);
-        ctx.moveTo(6, 4);
-        ctx.lineTo(2 + st, 18);
-        ctx.lineTo(10 + st, 28);
-        ctx.stroke();
+        // 1. Chân sau & Tay sau
+        drawRaptorLeg(-6, -st, true);
 
+        // 2. Đuôi thằn lằn thuôn nhọn giữ thăng bằng
         ctx.fillStyle = col;
         ctx.strokeStyle = '#052e16';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-14, -8);
+        ctx.quadraticCurveTo(-42, -16 + wag, -68, -4 + wag * 1.4);
+        ctx.quadraticCurveTo(-42, -4 + wag, -14, 3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Vân sọc trên đuôi
+        ctx.strokeStyle = dark;
         ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.ellipse(2, -4, 24, 13, -0.22, 0, 6.283);
-        ctx.fill();
-        ctx.stroke();
+        for (let tx = -24; tx >= -54; tx -= 10) {
+          ctx.beginPath(); ctx.moveTo(tx, -11 + wag * 0.5); ctx.lineTo(tx - 2, -6 + wag * 0.5); ctx.stroke();
+        }
 
-        ctx.fillStyle = belly;
-        ctx.beginPath();
-        ctx.ellipse(4, 2, 16, 6, -0.15, 0, 6.283);
-        ctx.fill();
-
-        ctx.strokeStyle = belly;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(16, 0);
-        ctx.lineTo(26, 6);
-        ctx.stroke();
-
+        // 3. Thân thuôn + Cổ cong chữ S + Bụng sáng
         ctx.fillStyle = col;
+        ctx.strokeStyle = '#052e16';
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.moveTo(16, -8);
-        ctx.lineTo(26, -24);
-        ctx.lineTo(44, -22);
-        ctx.lineTo(46, -13);
-        ctx.lineTo(26, -10);
+        ctx.moveTo(-18, -4);
+        ctx.quadraticCurveTo(-6, -18, 12, -14);
+        ctx.quadraticCurveTo(22, -20, 26, -27);
+        ctx.lineTo(32, -21);
+        ctx.quadraticCurveTo(26, -8, 18, 2);
+        ctx.quadraticCurveTo(0, 11, -18, 2);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
+        // Bụng sáng & sọc vằn lưng
+        ctx.fillStyle = belly;
+        ctx.beginPath();
+        ctx.ellipse(2, 2.5, 14, 4.5, -0.22, 0, 6.283);
+        ctx.fill();
+        ctx.strokeStyle = dark;
+        ctx.lineWidth = 2.2;
+        for (let sx = -10; sx <= 10; sx += 7) {
+          ctx.beginPath(); ctx.moveTo(sx, -13); ctx.lineTo(sx - 2, -6); ctx.stroke();
+        }
+
+        // 4. Chân trước
+        drawRaptorLeg(2, st, false);
+
+        // 5. Tay trước có khuỷu & 3 móng vuốt sắc
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(15, -3); ctx.lineTo(22, 3); ctx.lineTo(28, 1);
+        ctx.stroke();
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 1.4;
+        for (let c = -1; c <= 1; c++) {
+          ctx.beginPath(); ctx.moveTo(28, 1); ctx.lineTo(32, 2 + c * 2.2); ctx.stroke();
+        }
+
+        // 6. Đầu Velociraptor sắc cạnh + Mắt bò sát + Răng tam giác
         ctx.save();
-        ctx.translate(28, -14);
-        ctx.rotate(r.maulTimer > 0 ? 0.35 + Math.sin(simTime * 28) * 0.2 : 0.06);
-        ctx.fillStyle = '#14532d';
-        ctx.fillRect(0, 0, 16, 5);
+        ctx.translate(27, -23);
+        // Hàm dưới (há theo góc jaw)
+        ctx.save();
+        ctx.translate(2, 4);
+        ctx.rotate(jaw);
+        ctx.fillStyle = dark;
+        ctx.strokeStyle = '#052e16';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-2, 0); ctx.lineTo(19, 0.5); ctx.lineTo(17, 4); ctx.lineTo(-2, 4);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        for (let tx = 4; tx <= 15; tx += 3.6) {
+          ctx.beginPath(); ctx.moveTo(tx, 0); ctx.lineTo(tx + 1.2, -2.5); ctx.lineTo(tx + 2.4, 0); ctx.fill();
+        }
         ctx.restore();
 
-        ctx.fillStyle = '#fef08a';
+        // Hộp sọ & mõm trên thuôn
+        ctx.fillStyle = col;
+        ctx.strokeStyle = '#052e16';
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.arc(30, -20, 2.4, 0, 6.283);
+        ctx.moveTo(-4, -3);
+        ctx.lineTo(4, -8);
+        ctx.lineTo(22, -4);
+        ctx.quadraticCurveTo(25, -1, 23, 3);
+        ctx.lineTo(2, 3.5);
+        ctx.closePath();
         ctx.fill();
+        ctx.stroke();
+
+        // Răng hàm trên tam giác
         ctx.fillStyle = '#ffffff';
-        for (let tx = 32; tx <= 42; tx += 4) ctx.fillRect(tx, -13, 2, 3);
+        for (let tx = 6; tx <= 20; tx += 3.5) {
+          ctx.beginPath(); ctx.moveTo(tx, 3); ctx.lineTo(tx + 1.2, 6); ctx.lineTo(tx + 2.4, 3); ctx.fill();
+        }
+        // Gờ mày, mắt vàng con ngươi dọc & lỗ mũi
+        ctx.strokeStyle = dark; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(2, -5.5); ctx.lineTo(9, -4.5); ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.ellipse(5.5, -2.8, 2.6, 1.9, -0.15, 0, 6.283); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(5.2, -4.4, 0.9, 3.2);
+        ctx.beginPath(); ctx.arc(20, -2, 0.9, 0, 6.283); ctx.fill();
+
+        ctx.restore();
         ctx.restore();
       }
     },

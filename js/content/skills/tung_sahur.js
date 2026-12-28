@@ -43,6 +43,7 @@
       spawnDelay = rand(5, 11);
     },
     onUpdateWorld(dt) {
+      if (koTimer > 0 || winnerText !== '') return;
       if (!triggered) {
         if (fighters.some(f => f.skills.has('tungSahur') && !f.dead)) {
           spawnDelay -= dt;

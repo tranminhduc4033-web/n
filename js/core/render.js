@@ -33,9 +33,9 @@ function drawGlowBlob(ctx, x, y, r, color, alpha = 0.45) {
   ctx.restore();
 }
 
-let _arenaBgCache = null, _arenaBgGradient = null;
+let _arenaBgCache = null, _arenaBgGradient = null, _wideBgGradient = null;
 let _arenaPlatCache = null;
-function invalidateArenaCache() { _arenaBgCache = null; _arenaPlatCache = null; }
+function invalidateArenaCache() { _wideBgGradient = null; _arenaBgCache = null; _arenaPlatCache = null; }
 
 function drawSpringCoil(ctx, x1, y1, x2, y2, w, coils, s) {
   const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
@@ -1352,39 +1352,77 @@ function drawTopHUD() {
       ctx.fillStyle = '#c084fc'; ctx.fillRect(barX, top + 13, barW * clamp(f.mp / Math.max(1, f.baseStats.mp), 0, 1), 4);
     }
     ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1; ctx.strokeRect(barX, top, barW, 11);
-    ctx.font = '700 11px system-ui,sans-serif'; ctx.fillStyle = '#e2e8f0'; ctx.textAlign = 'left';
-
-    let tags = '';
-    if (f.skills.has('king')) tags += ' 👑';
-    if (f.trueGodActive) tags += ' ☀️';
-    if (f.portalGodActive) tags += ' 🌀';
-    if (f.bloodGodActive) tags += ' 🩸';
-    if (f.godActive) tags += ' ✨';
-    if (f.evilActive) tags += ' 👁';
-    if (f.weakPointReady) tags += ' 🎯';
-    if (f.werewolfActive) tags += ' 🐺';
-    if (f.skills.has('manSpider')) tags += ' 🕷';
-    if (f.skills.has('assassin')) tags += ' 🗡';
-    if (f.demonKingActive) tags += ' 😈';
-    if (f.isekaiActive) tags += ' ⚔';
-    if (f.unyieldingActive) tags += ' 🔥';
-    if (f.demonActive) tags += ' 👹';
-    if (f.animeActive) tags += ' ★';
-    if (f.hasJetpack()) tags += ' 🚀';
-    if (f.chairBuffMult > 1) tags += ' ☕';
-    if (f.skills.has('plantMan')) tags += ' 🌿';
-    if (f.ironManCount() >= 4) tags += ' 🦾';
-    if (f.hasCloak()) tags += ' 👻';
-    if (f.pixelTimer > 0) tags += ' 👾';
-    if (f.voidDead) tags += ' 💀';
-    if (f.wetTimer > 0) tags += ' 💧';
-    tags += Registry.runGetHUDTags(f);
-
-    ctx.fillText(f.name + tags, barX, top - 4);
+    // Draw HP first to reserve space for the title.
+    const dispHp = f.unyieldingActive ? Math.round(f.hp) : Math.max(0, Math.round(f.hp));
+    const hpTxt = f.bloodGodActive && f.blackBlood > 0
+      ? `${dispHp}/${Math.round(mx)} (+${Math.round(f.blackBlood)}Đ)`
+      : `${dispHp}/${Math.round(mx)}`;
+    ctx.font = '700 11px system-ui,sans-serif';
     ctx.textAlign = 'right';
     ctx.fillStyle = f.bloodGodActive && f.blackBlood > 0 ? '#fca5a5' : (f.hp < 0 ? '#fca5a5' : '#94a3b8');
-    const dispHp = f.unyieldingActive ? Math.round(f.hp) : Math.max(0, Math.round(f.hp));
-    ctx.fillText(f.bloodGodActive && f.blackBlood > 0 ? `${dispHp}/${Math.round(mx)} (+${Math.round(f.blackBlood)}Đ)` : `${dispHp}/${Math.round(mx)}`, barX + barW, top - 4);
+    ctx.fillText(hpTxt, barX + barW, top - 4);
+    const hpW = ctx.measureText(hpTxt).width;
+
+    const priTags = [];
+    const subTags = [];
+    if (f.weakPointReady) priTags.push('🎯');
+    else if (f.defyStacks > 0) priTags.push(`⚔(${f.defyStacks}/5)`);
+    if (f.trueGodActive) priTags.push('☀️');
+    if (f.portalGodActive) priTags.push('🌀');
+    if (f.bloodGodActive) priTags.push('🩸');
+    if (f.godActive) priTags.push('✨');
+    if (f.evilActive) priTags.push('👿');
+    if (f.demonKingActive) priTags.push('😈');
+    if (f.werewolfActive) priTags.push('🐺');
+    if (f.unyieldingActive) priTags.push('🔥');
+    if (f.demonActive) priTags.push('👹');
+    if (f.animeActive) priTags.push('★');
+    if (f.isekaiActive) priTags.push('⚔');
+    if (f.skills.has('king')) priTags.push('👑');
+    if (f.geniusBonus > 0) priTags.push(`🧠+${Math.round(f.geniusBonus * 100)}%`);
+    if (f.chairBuffMult > 1) priTags.push('☕');
+
+    const rawPluginTags = (Registry.runGetHUDTags(f) || '').trim();
+    if (rawPluginTags) {
+      for (const tk of rawPluginTags.split(/\s+/)) {
+        if (!tk) continue;
+        if (/[(×★📓⏪🧟☣]/.test(tk)) priTags.push(tk);
+        else subTags.push(tk);
+      }
+    }
+    if (f.skills.has('manSpider')) subTags.push('🕷');
+    if (f.skills.has('assassin')) subTags.push('🗡');
+    if (f.hasJetpack()) subTags.push('🚀');
+    if (f.skills.has('plantMan')) subTags.push('🌿');
+    if (f.ironManCount() >= 4) subTags.push('🦾');
+    if (f.hasCloak()) subTags.push('👻');
+    if (f.pixelTimer > 0) subTags.push('👾');
+    if (f.voidDead) subTags.push('💀');
+    if (f.wetTimer > 0) subTags.push('💧');
+
+    const maxTitleW = Math.max(0, barW - hpW - 8);
+    let titleStr = f.name;
+    if (ctx.measureText(titleStr).width > maxTitleW) {
+      while (titleStr.length > 0 && ctx.measureText(titleStr + '...').width > maxTitleW) {
+        titleStr = titleStr.slice(0, -1);
+      }
+      titleStr = ctx.measureText(titleStr + '...').width <= maxTitleW ? titleStr + '...' : '';
+    } else {
+      const allTags = [...priTags, ...subTags];
+      for (let ti = 0; ti < allTags.length; ti++) {
+        const next = titleStr + ' ' + allTags[ti];
+        const needDots = ti < allTags.length - 1;
+        const testW = ctx.measureText(needDots ? next + '...' : next).width;
+        if (testW > maxTitleW) {
+          if (ctx.measureText(titleStr + '...').width <= maxTitleW) titleStr += '...';
+          break;
+        }
+        titleStr = next;
+      }
+    }
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText(titleStr, barX, top - 4);
 
     const myPets = [
       ...dragons.filter(d => d.owner === f).map(d => ({ name: d.name, icon: '🐉', hp: d.hp, maxHp: d.maxHp, displayHp: d.displayHp, col: d.elem === 'fire' ? '#ef4444' : '#38bdf8', stroke: d.elem === 'fire' ? '#fca5a5' : '#e0f2fe' })),
@@ -1441,6 +1479,7 @@ function drawTopHUD() {
 }
 
 function drawArena() {
+  if (!isWideMap) {
   if (!_arenaBgCache) {
     _arenaBgCache = makeCacheCanvas(W, H);
     const bctx = _arenaBgCache.getContext('2d');
@@ -1464,6 +1503,68 @@ function drawArena() {
   // Phủ nền ra hai bên ngoài vùng ảnh đệm của sân.
   ctx.fillStyle = _arenaBgGradient; ctx.fillRect(-400, 0, W + 800, H);
   ctx.drawImage(_arenaBgCache, 0, 0);
+
+  } else {
+    if (!_wideBgGradient) {
+      _wideBgGradient = ctx.createRadialGradient(W / 2, H * 0.42, 60, W / 2, H / 2, 1800);
+      _wideBgGradient.addColorStop(0, '#162033');
+      _wideBgGradient.addColorStop(1, '#080c13');
+    }
+    ctx.fillStyle = _wideBgGradient;
+    ctx.fillRect(WALL_L - 400, 0, WALL_R - WALL_L + 800, H);
+    ctx.strokeStyle = 'rgba(148,163,184,.05)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let x = WALL_L; x <= WALL_R; x += 48) { ctx.moveTo(x, CEIL); ctx.lineTo(x, FLOOR); }
+    for (let y = CEIL; y <= FLOOR; y += 48) { ctx.moveTo(WALL_L, y); ctx.lineTo(WALL_R, y); }
+    ctx.stroke();
+  }
+
+  if (isWideMap) {
+    const sky = ctx.createLinearGradient(0, CEIL, 0, FLOOR);
+    sky.addColorStop(0, '#02050c');
+    sky.addColorStop(0.65, '#070e1c');
+    sky.addColorStop(1, '#0d1629');
+    ctx.fillStyle = sky;
+    ctx.fillRect(WALL_L - 400, CEIL, (WALL_R - WALL_L) + 800, FLOOR - CEIL);
+    if (wideProps.buildings) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.58)';
+      for (const b of wideProps.buildings) ctx.fillRect(b.x, FLOOR - b.h, b.w, b.h);
+    }
+    if (wideProps.lamps) {
+      for (const lp of wideProps.lamps) {
+        const flick = lp.flicker && Math.sin(simTime * 27 + lp.x) > 0.88 ? 0.35 : 1;
+        const topY = FLOOR - lp.h;
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(lp.x, FLOOR); ctx.lineTo(lp.x, topY + 12); ctx.stroke();
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(lp.x - 16, topY); ctx.lineTo(lp.x + 16, topY); ctx.stroke();
+        const rgb = lp.col === '#fde68a' ? '254,240,138' : '125,211,252';
+        ctx.save();
+        ctx.globalAlpha = flick;
+        const cg = ctx.createLinearGradient(lp.x, topY, lp.x, FLOOR);
+        cg.addColorStop(0, `rgba(${rgb},0.34)`);
+        cg.addColorStop(0.55, `rgba(${rgb},0.10)`);
+        cg.addColorStop(1, `rgba(${rgb},0.02)`);
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.moveTo(lp.x - 14, topY + 4); ctx.lineTo(lp.x + 14, topY + 4);
+        ctx.lineTo(lp.x + 135, FLOOR); ctx.lineTo(lp.x - 135, FLOOR);
+        ctx.closePath(); ctx.fill();
+        const fg = ctx.createRadialGradient(lp.x, FLOOR - 2, 8, lp.x, FLOOR - 2, 130);
+        fg.addColorStop(0, `rgba(${rgb},0.28)`); fg.addColorStop(1, `rgba(${rgb},0)`);
+        ctx.fillStyle = fg;
+        ctx.beginPath(); ctx.ellipse(lp.x, FLOOR - 2, 130, 18, 0, 0, 6.283); ctx.fill();
+        const bg = ctx.createRadialGradient(lp.x, topY + 4, 2, lp.x, topY + 4, 34);
+        bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.35, `rgba(${rgb},0.65)`); bg.addColorStop(1, `rgba(${rgb},0)`);
+        ctx.fillStyle = bg;
+        ctx.beginPath(); ctx.arc(lp.x, topY + 4, 34, 0, 6.283); ctx.fill();
+        ctx.restore();
+      }
+    }
+    for (const wx of [WALL_L - 18, WALL_R - 18]) {
+      ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#475569'; ctx.lineWidth = 2;
+      ctx.fillRect(wx, CEIL, 36, FLOOR - CEIL); ctx.strokeRect(wx, CEIL, 36, FLOOR - CEIL);
+    }
+  }
 
   const bgOverridden = Registry.runDrawBackground(ctx);
   if (!bgOverridden) {
@@ -1644,8 +1745,11 @@ function drawArena() {
   }
 
   if (!_arenaPlatCache) {
-    _arenaPlatCache = makeCacheCanvas(W, H);
+    const platOriginX = isWideMap ? WALL_L - 60 : 0;
+    const platWidth = isWideMap ? WALL_R - WALL_L + 120 : W;
+    _arenaPlatCache = makeCacheCanvas(platWidth, H);
     const pctx = _arenaPlatCache.getContext('2d');
+    pctx.translate(-platOriginX, 0);
     for (const p of platforms) {
       if (p.destroyed || p.lava || p.destructible) continue;
       if (p.floor || p.wall || p.ceil) {
@@ -1660,7 +1764,7 @@ function drawArena() {
       }
     }
   }
-  ctx.drawImage(_arenaPlatCache, 0, 0);
+  ctx.drawImage(_arenaPlatCache, isWideMap ? WALL_L - 60 : 0, 0);
 
   for (const p of platforms) {
     if (p.destroyed) continue;
@@ -1998,15 +2102,15 @@ function drawCutsceneOverlay() {
   if (Registry.runDrawCutscene(ctx, focusCam, t)) return;
 
   if (focusCam.type === 'trueGod') {
-    ctx.save(); ctx.fillStyle = 'rgba(254,240,138,.28)'; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.fillStyle = 'rgba(254,240,138,.28)'; ctx.fillRect(-1000, 0, W + 2000, H);
     ctx.font = '900 34px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; setGlow(ctx, '#fde047', 26);
     ctx.fillText('☀️ CHÂN THẦN GIÁNG LÂM ☀️', W / 2, CEIL + 76); ctx.restore();
   } else if (focusCam.type === 'judgment') {
-    ctx.save(); ctx.fillStyle = 'rgba(254,240,138,.22)'; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.fillStyle = 'rgba(254,240,138,.22)'; ctx.fillRect(-1000, 0, W + 2000, H);
     ctx.font = '900 32px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fef08a'; setGlow(ctx, '#f59e0b', 24);
     ctx.fillText('⚖ PHÁN QUYẾT CUỐI CÙNG (-99% ĐẦU) ⚖', W / 2, CEIL + 74); ctx.restore();
   } else if (focusCam.type === 'portalSever') {
-    ctx.save(); ctx.fillStyle = 'rgba(8,24,48,.48)'; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.fillStyle = 'rgba(8,24,48,.48)'; ctx.fillRect(-1000, 0, W + 2000, H);
     if (focusCam.cuts) {
       for (const c of focusCam.cuts) {
         if (!c.target || c.target.dead) continue;
@@ -2020,31 +2124,31 @@ function drawCutsceneOverlay() {
     ctx.font = '900 32px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#7dd3fc'; setGlow(ctx, '#38bdf8', 24);
     ctx.fillText('🌀 ĐOẠT GIỚI MÔN 🌀', W / 2, CEIL + 74); ctx.restore();
   } else if (focusCam.type === 'evilAbyss') {
-    ctx.save(); ctx.fillStyle = 'rgba(18,4,32,.52)'; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.fillStyle = 'rgba(18,4,32,.52)'; ctx.fillRect(-1000, 0, W + 2000, H);
     ctx.font = '900 32px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#e879f9'; setGlow(ctx, '#9333ea', 24);
     ctx.fillText('🦷 QUÁI VẬT VỰC THẲM 🦷', W / 2, CEIL + 74); ctx.restore();
   } else if (focusCam.type === 'portalGod') {
-    ctx.save(); ctx.fillStyle = 'rgba(8,24,48,.48)'; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.fillStyle = 'rgba(8,24,48,.48)'; ctx.fillRect(-1000, 0, W + 2000, H);
     ctx.font = '900 32px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#7dd3fc'; setGlow(ctx, '#38bdf8', 22);
     ctx.fillText('🌀 HƯ KHÔNG THẦN GIÁNG LÂM 🌀', W / 2, CEIL + 74); ctx.restore();
   } else if (focusCam.type === 'bloodGod') {
-    ctx.save(); ctx.fillStyle = 'rgba(42,4,10,.45)'; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.fillStyle = 'rgba(42,4,10,.45)'; ctx.fillRect(-1000, 0, W + 2000, H);
     ctx.font = '900 32px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#ef4444'; setGlow(ctx, '#991b1b', 20);
     ctx.fillText('🩸 HUYẾT THẦN GIÁNG LÂM 🩸', W / 2, CEIL + 74); ctx.restore();
   } else if (focusCam.type === 'werewolf') {
     ctx.save();
-    ctx.fillStyle = 'rgba(24,6,10,.34)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(24,6,10,.34)'; ctx.fillRect(-1000, 0, W + 2000, H);
     ctx.fillStyle = 'rgba(239,68,68,.25)'; ctx.beginPath(); ctx.arc(W * 0.82, H * 0.22, 68, 0, 6.283); ctx.fill();
     ctx.font = '900 30px system-ui'; ctx.textAlign = 'center';
     ctx.fillStyle = '#fca5a5'; setGlow(ctx, '#dc2626', 16);
     ctx.fillText('🐺 HUYẾT NGUYỆT — HÓA NGƯỜI SÓI! 🐺', W / 2, CEIL + 72); ctx.restore();
   } else if (focusCam.type === 'assassin50') {
-    ctx.save(); ctx.fillStyle = 'rgba(15,6,30,.42)'; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.fillStyle = 'rgba(15,6,30,.42)'; ctx.fillRect(-1000, 0, W + 2000, H);
     ctx.font = '900 28px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#e9d5ff'; setGlow(ctx, '#a855f7', 16);
     ctx.fillText(t < 0.55 ? '🗡 ÁM SÁT — LÁCH BÓNG!' : '💥 ĐOẠT MỆNH CRIT ×3 ĐẦU!', W / 2, CEIL + 72); ctx.restore();
   } else if (focusCam.type === 'domainIntro') {
     const cx = W / 2, cy = H * 0.42;
-    ctx.save(); ctx.fillStyle = 'rgba(6,18,42,.52)'; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.fillStyle = 'rgba(6,18,42,.52)'; ctx.fillRect(-1000, 0, W + 2000, H);
     ctx.translate(cx, cy); ctx.rotate(simTime * 2.2);
     ctx.strokeStyle = '#38bdf8'; setGlow(ctx, '#38bdf8', 24); ctx.lineWidth = 5;
     ctx.beginPath(); ctx.arc(0, 0, 80 + t * 240, 0, 6.283); ctx.stroke();
@@ -2054,7 +2158,7 @@ function drawCutsceneOverlay() {
     ctx.fillText(t < 0.55 ? 'SNAP! ✦ TRIỂN KHAI LÃNH ĐỊA!' : 'LÃNH ĐỊA ×5 CHỈ SỐ!', W / 2, CEIL + 72); ctx.restore();
   } else if (focusCam.type === 'lifeButton') {
     const f = focusCam.fighter, shk = Math.sin(simTime * 40) * 3;
-    ctx.save(); ctx.fillStyle = 'rgba(10,4,10,.62)'; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.fillStyle = 'rgba(10,4,10,.62)'; ctx.fillRect(-1000, 0, W + 2000, H);
     const fx = W / 2 - 40, fy = H / 2 - 20;
     ctx.fillStyle = f.color; ctx.beginPath(); ctx.arc(fx, fy, 78, 0, 6.283); ctx.fill();
     ctx.strokeStyle = f.accent; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(fx - 72, fy - 18); ctx.lineTo(fx + 72, fy - 18); ctx.stroke();
@@ -2072,7 +2176,7 @@ function drawCutsceneOverlay() {
     if (t >= 0.42) {
       const st = clamp((t - 0.42) / 0.58, 0, 1);
       const sx = focusCam.skyDir === -1 ? (W + 160 - st * (W + 320)) : (-160 + st * (W + 320)), sy = H * 0.25 + Math.sin(st * 8) * 14;
-      ctx.fillStyle = isFire ? 'rgba(69,10,10,.32)' : 'rgba(12,74,110,.32)'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = isFire ? 'rgba(69,10,10,.32)' : 'rgba(12,74,110,.32)'; ctx.fillRect(-1000, 0, W + 2000, H);
       ctx.save(); ctx.translate(sx, sy); if (focusCam.skyDir === -1) ctx.scale(-1, 1);
       const sg = ctx.createLinearGradient(-220, 0, 80, 0);
       sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(1, isFire ? 'rgba(251,146,60,.85)' : 'rgba(125,211,252,.85)');
@@ -2092,7 +2196,7 @@ function drawCutsceneOverlay() {
     const f = focusCam.fighter; ctx.save();
     const sky = ctx.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, '#090d2e'); sky.addColorStop(0.52, '#1e2968'); sky.addColorStop(1, '#312e81');
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = sky; ctx.fillRect(-1000, 0, W + 2000, H);
     for (let i = 0; i < 42; i++) {
       const sx = (i * 197 + 43) % W, sy = (i * 89 + 21) % (H * 0.72);
       ctx.fillStyle = `rgba(255,255,255,${0.4 + 0.6 * Math.abs(Math.sin(simTime * 3 + i))})`;
@@ -2179,8 +2283,8 @@ function drawCutsceneOverlay() {
         ctx.fillStyle = col; setGlow(ctx, col, 12); ctx.beginPath(); ctx.arc(ox, oy, 4.5, 0, 6.283); ctx.fill(); ctx.restore();
       }
     }
-    if (t < 0.12) { ctx.fillStyle = `rgba(255,255,255,${1 - t / 0.12})`; ctx.fillRect(0, 0, W, H); }
-    else if (t > 0.88) { ctx.fillStyle = `rgba(255,255,255,${(t - 0.88) / 0.12})`; ctx.fillRect(0, 0, W, H); }
+    if (t < 0.12) { ctx.fillStyle = `rgba(255,255,255,${1 - t / 0.12})`; ctx.fillRect(-1000, 0, W + 2000, H); }
+    else if (t > 0.88) { ctx.fillStyle = `rgba(255,255,255,${(t - 0.88) / 0.12})`; ctx.fillRect(-1000, 0, W + 2000, H); }
     ctx.restore();
   }
 }

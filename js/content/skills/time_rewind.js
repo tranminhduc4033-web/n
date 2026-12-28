@@ -6,7 +6,12 @@
     const snap = d._rewindHist && d._rewindHist[0];
     if (!snap) return false;
     f.useSkillCost('timeRewind');
-    f.dead = false; f.stun = 0; f.freezeTimer = 0; f.burnTimer = 0; f.bleedTimer = 0;
+    f.releaseAllLinks();
+    f.dead = false; f.pixelTimer = 0; f.stun = 0; f.absoluteStunTimer = 0;
+    f.freezeTimer = 0; f.burnTimer = 0; f.bleedTimer = 0;
+    f.netTimer = 0; f.vineTimer = 0; f.pinnedWallTimer = 0; f.webSnaredTimer = 0;
+    if (f.inCocoon) { f.inCocoon.life = 0; f.inCocoon = null; }
+    if (f.inIronMaiden) { f.inIronMaiden.life = 0; f.inIronMaiden = null; }
     f.shiftPosition(snap.x - f.hip.x, snap.y - f.hip.y);
     for (const pk of PART_KEYS) {
       f.parts[pk].hp = Math.max(f.parts[pk].hp, snap.parts[pk].hp);
@@ -15,6 +20,9 @@
     f.hp = Math.max(1, Math.round(f.totalHp()));
     f.displayHp = f.hp;
     f.invulnTimer = Math.max(f.invulnTimer, 0.8);
+    if (koTimer > 0 && fighters.some(o => o !== f && !o.dead && !Registry.isFriendly(f, o))) {
+      koTimer = 0; winnerText = '';
+    }
     spawnRing(f.hip.x, f.hip.y, '#38bdf8', 150, 9);
     spawnPopup(f.head.x, f.head.y - 34, '⏪ TUA NGƯỢC THỜI GIAN!', '#7dd3fc', 18);
     playSFX('timestop');
@@ -48,7 +56,9 @@
       }
     },
     onDeath(victim) {
-      if (victim.skills.has('timeRewind') && victim.isSkillReady('timeRewind') && victim.pluginData._rewindHist && victim.pluginData._rewindHist.length >= 2) {
+      const mpCost = SMAP.timeRewind ? SMAP.timeRewind.mp : 28;
+      const canRewind = (victim.skillCooldowns.timeRewind || 0) <= 0 && victim.mp >= mpCost;
+      if (victim.skills.has('timeRewind') && canRewind && victim.pluginData._rewindHist && victim.pluginData._rewindHist.length >= 2) {
         return doRewind(victim);
       }
       return false;

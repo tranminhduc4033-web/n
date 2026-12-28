@@ -25,7 +25,7 @@
         d._dnCd = Math.max(0, d._dnCd - dt);
         return false;
       }
-      const enemies = all.filter(o => o !== fighter && !o.dead);
+      const enemies = all.filter(o => o !== fighter && !o.dead && !Registry.isFriendly(fighter, o));
       if (!enemies.length) return false;
       d._dnTimer = (d._dnTimer === undefined ? 15.0 : d._dnTimer) - dt;
       fighter.state = 'IDLE';
@@ -44,13 +44,13 @@
       }
       return true;
     },
-    onIncomingDamage(atk, def, ctx) {
-      if (ctx.phase !== 'pre' || !def || !def.skills || !def.skills.has('deathNote')) return false;
-      if (ctx.isDot || ctx.cancel) return false;
-      def.pluginData._dnCd = 10.0;
-      def.pluginData._dnTimer = 15.0;
-      spawnPopup(def.head.x, def.head.y - 26, 'NGẮT SỔ (CD 10s)!', '#cbd5e1', 12);
-      return false;
+    onHit(atk, def, dmg, info) {
+      if (!def || !def.skills || !def.skills.has('deathNote') || dmg <= 0 || (info && info.isDot)) return;
+      if ((def.pluginData._dnCd || 0) <= 0) {
+        def.pluginData._dnCd = 10.0;
+        def.pluginData._dnTimer = 15.0;
+        spawnPopup(def.head.x, def.head.y - 26, 'NGẮT SỔ (CD 10s)!', '#cbd5e1', 12);
+      }
     },
     onDrawFighter(ctx, f) {
       if (!f.skills.has('deathNote') || f.dead || (f.pluginData._dnCd || 0) > 0) return;

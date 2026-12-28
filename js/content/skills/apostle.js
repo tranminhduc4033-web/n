@@ -19,10 +19,16 @@
       return cfg.skills.includes('apostle') ? 35 : 0;
     },
     isFriendly(a, b) {
+      if (typeof TabsMode !== 'undefined' && TabsMode.active) return false;
       if (!a || !b) return false;
-      const aAp = a.skills && a.skills.has('apostle');
-      const bAp = b.skills && b.skills.has('apostle');
-      if ((isGodLike(a) && bAp) || (isGodLike(b) && aAp)) return true;
+      if (typeof TowerMode !== 'undefined' && TowerMode.active && TowerMode.inTowerFight) {
+        const aTow = !!(a.pluginData && a.pluginData._towerEnemy);
+        const bTow = !!(b.pluginData && b.pluginData._towerEnemy);
+        if ((a.id === 1 && bTow) || (b.id === 1 && aTow)) return false;
+      }
+      const GOD_IDS = ['godForm', 'trueGod', 'evilGod', 'bloodGod', 'portalGod', 'destroyGod'];
+      const isPureApostle = f => !!(f.skills && f.skills.has('apostle') && !isGodLike(f) && !f.demonKingActive && !GOD_IDS.some(id => f.skills.has(id)));
+      if ((isGodLike(a) && isPureApostle(b)) || (isGodLike(b) && isPureApostle(a))) return true;
       return false;
     },
     onCalcStat(fighter, key, val) {
@@ -38,12 +44,21 @@
       return false;
     },
     onUpdatePassive(fighter) {
-      if (!fighter.skills.has('apostle') || fighter.dead || koTimer > 0) return;
+      const godIds = ['godForm', 'trueGod', 'evilGod', 'bloodGod', 'portalGod', 'destroyGod'];
+      const isPureApostle = f => !!(f.skills && f.skills.has('apostle') && !isGodLike(f) && !f.demonKingActive && !godIds.some(id => f.skills.has(id)));
+      if (!isPureApostle(fighter) || fighter.dead || koTimer > 0 || winnerText !== '') return;
       const alive = fighters.filter(f => !f.dead);
-      if (alive.length >= 2 && alive.some(f => isGodLike(f)) && alive.every(f => isGodLike(f) || f.skills.has('apostle'))) {
-        if (dragons.every(d => d.dead || (d.owner && (isGodLike(d.owner) || d.owner.skills.has('apostle'))))) {
-          checkWinner();
+      if (alive.length >= 2 && alive.some(f => isGodLike(f)) &&
+          alive.every(f => isGodLike(f) || isPureApostle(f))) {
+        let anyHostile = false;
+        for (let i = 0; i < alive.length && !anyHostile; i++) {
+          for (let j = i + 1; j < alive.length; j++) {
+            if (!Registry.isFriendly(alive[i], alive[j])) { anyHostile = true; break; }
+          }
         }
+        const ownerOk = owner => owner && (isGodLike(owner) || isPureApostle(owner));
+        if (!anyHostile && Registry.getActivePets().every(p => p.dead || ownerOk(p.owner)) &&
+            dragons.every(d => d.dead || ownerOk(d.owner))) checkWinner();
       }
     },
     onDrawWorld(ctx) {

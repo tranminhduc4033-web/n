@@ -119,7 +119,9 @@ function spawnDmg(x, y, val, color = '#f8fafc', crit = false) {
 }
 
 function spawnParts(x, y, color, n, sp = 7, life = 24, sz = 3.5) {
-  const cap = gfxLevel === 0 ? 40 : (gfxLevel === 1 ? 90 : (gfxLevel === 3 ? 280 : 190));
+  const cap = (typeof TabsMode !== 'undefined' && TabsMode.active && fighters.length > 6)
+    ? 65
+    : (gfxLevel === 0 ? 40 : (gfxLevel === 1 ? 90 : (gfxLevel === 3 ? 280 : 190)));
   for (let i = 0; i < n && particles.length < cap; i++) {
     const a = Math.random() * 6.283, v = rand(0.3, 1) * sp;
     const p = allocParticle();
@@ -131,7 +133,9 @@ function spawnParts(x, y, color, n, sp = 7, life = 24, sz = 3.5) {
 }
 
 function spawnSparks(x, y, nx, ny, color, n = 10, sp = 10) {
-  const cap = gfxLevel === 0 ? 40 : (gfxLevel === 1 ? 90 : (gfxLevel === 3 ? 280 : 190));
+  const cap = (typeof TabsMode !== 'undefined' && TabsMode.active && fighters.length > 6)
+    ? 65
+    : (gfxLevel === 0 ? 40 : (gfxLevel === 1 ? 90 : (gfxLevel === 3 ? 280 : 190)));
   const ba = Math.atan2(ny, nx);
   for (let i = 0; i < n && particles.length < cap; i++) {
     const a = ba + rand(-0.9, 0.9), v = rand(0.35, 1.15) * sp;
@@ -180,7 +184,7 @@ function isGodLike(f) {
 }
 
 function setGlow(c, color, blur) {
-  if (lowGfx) c.shadowBlur = 0;
+  if (lowGfx || (typeof TabsMode !== 'undefined' && TabsMode.active && fighters.length > 6)) c.shadowBlur = 0;
   else { c.shadowColor = color; c.shadowBlur = blur; }
 }
 
@@ -530,15 +534,28 @@ class Fighter {
 
   initParts() {
     const pMult = this.personality === 'sly' ? 0.92 : 1.0;
-    const m = Math.max(10, Math.round(this.baseStats.maxHp * pMult));
+    const m = Math.max(6, Math.round(this.baseStats.maxHp * pMult));
     this.parts = {};
-    for (const [k, r] of Object.entries(PART_RATIOS)) {
-      const mx = Math.max(2, Math.round(m * r));
+    const ratios = { head: 0.14, lArm: 0.11, rArm: 0.11, lLeg: 0.16, rLeg: 0.16 };
+    let assigned = 0;
+    for (const [k, r] of Object.entries(ratios)) {
+      const mx = Math.max(1, Math.round(m * r));
       this.parts[k] = {
         hp: mx, max: mx, broken: false, shrunk: false, c50: false, c75: false,
         paralyze: 0, accPen: 0, spdPen: 0, atkSpdPen: 0, dmgPen: 0, defPen: 0, jumpPen: 0,
       };
+      assigned += mx;
     }
+    const torsoVal = Math.max(1, m - assigned);
+    if (m - assigned < 1) {
+      for (const k of ['lLeg', 'rLeg', 'head', 'lArm', 'rArm']) {
+        if (this.parts[k].max > 1) { this.parts[k].max--; this.parts[k].hp--; break; }
+      }
+    }
+    this.parts.torso = {
+      hp: torsoVal, max: torsoVal, broken: false, shrunk: false, c50: false, c75: false,
+      paralyze: 0, accPen: 0, spdPen: 0, atkSpdPen: 0, dmgPen: 0, defPen: 0, jumpPen: 0,
+    };
   }
 
   initArmor(cfg) {
@@ -621,7 +638,8 @@ class Fighter {
   totalHp() {
     if (this.unyieldingActive) return this.hp;
     if (this.pixelTimer > 0) return Math.max(0, Math.round(this.pixelHp));
-    return Math.max(0, Math.round(Object.values(this.parts).reduce((a, p) => a + Math.max(0, p.hp), 0)));
+    const sum = Object.values(this.parts).reduce((a, p) => a + Math.max(0, p.hp), 0);
+    return sum <= 0 ? 0 : Math.max(1, Math.round(sum));
   }
 
   totalMaxHp() {

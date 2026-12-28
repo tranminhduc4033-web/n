@@ -20,7 +20,7 @@
     },
     onUpdatePassive(fighter, all) {
       if (!fighter.skills.has('tsunami') || fighter.dead || fighter.stun > 0 || fighter.absoluteStunTimer > 0) return;
-      if (fighter.isSkillReady('tsunami') && all.some(o => o !== fighter && !o.dead) && Math.random() < 0.03) {
+      if (fighter.isSkillReady('tsunami') && all.some(o => o !== fighter && !o.dead && !Registry.isFriendly(fighter, o)) && Math.random() < 0.03) {
         fighter.useSkillCost('tsunami');
         const dir = fighter.hip.x < W / 2 ? 1 : -1;
         waves.push({
@@ -48,7 +48,7 @@
         for (const nt of nets) if (Math.abs(nt.x - wv.x) < wv.w * 0.6) nt.burning = false;
 
         for (const f of fighters) {
-          if (f === wv.owner || f.dead) continue;
+          if (f === wv.owner || f.dead || Registry.isFriendly(wv.owner, f)) continue;
           if (Math.abs(f.hip.x - wv.x) < wv.w * 0.55) {
             for (const n of f.nodes) addV(n, wv.dir * 5.2, -0.9);
             if (!wv.hitSet.has(f.id)) {

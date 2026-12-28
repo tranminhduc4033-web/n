@@ -437,7 +437,7 @@ function checkWinner() {
     }
   }
   if (!hasHostile) {
-    koTimer = 3;
+    if (koTimer <= 0) koTimer = 3;
     const godWinner = fighters.find(f => !f.dead && isGodLike(f));
     const wF = godWinner || fighters.find(f => !f.dead), wD = dragons.find(d => !d.dead), wP = alivePets[0];
     if (!wF && wD) { winnerText = 'DRAGON WIN!'; winnerColor = wD.elem === 'fire' ? '#f97316' : '#38bdf8'; }
@@ -497,8 +497,12 @@ function checkDeathOrAnime(def, pierceAll = false) {
   }
 
   def.dead = true; def.stun = 99;
+  def.hp = 0;
+  if (def.pixelTimer <= 0 && def.parts.head.hp > 0 && def.parts.torso.hp > 0) {
+    def.parts.torso.hp = 0;
+    def.parts.torso.broken = true;
+  }
   const killer = fighters.find(f => f.id === def.lastAttackerId && f !== def);
-  if (killer && killer.matchStats) killer.matchStats.kills++;
   if (def.ridingDragon) def.ridingDragon = null;
   playSFX('ko'); shake = Math.max(shake, 18); flashAlpha = 0.35;
   spawnRing(def.hip.x, def.hip.y, def.color, 130, 8);
@@ -510,6 +514,7 @@ function checkDeathOrAnime(def, pierceAll = false) {
   if (def.skills.has('bloodGod') && !def.bloodGodUsed) { def.bloodGodWaiting = true; def.bloodGodWaitTimer = 3.0; spawnPopup(def.head.x, def.head.y - 28, '...HUYẾT THẦN...', '#ef4444', 16); return; }
   if (def.skills.has('portalGod') && !def.portalGodUsed) { def.portalGodWaiting = true; def.portalGodWaitTimer = 3.0; spawnPopup(def.head.x, def.head.y - 28, '...HƯ KHÔNG THẦN...', '#7dd3fc', 16); return; }
   if (Registry.runOnDeath(def)) return;
+  if (killer && killer.matchStats) killer.matchStats.kills++;
   if (killer) Registry.runOnKill(killer, def, true);
   checkWinner();
 }
@@ -597,8 +602,13 @@ function checkMelee(atk, def) {
     def.hurtFlash = 1; playSFX('divineHit'); shake = Math.max(shake, 16);
     spawnRing(info.tip.x, info.tip.y, '#fef08a', 110, 8);
     spawnPopup(def.head.x, def.head.y - 30, `XUYÊN PHÁ ${PART_LABELS[pk].toUpperCase()}!`, '#fef08a', 17);
-    if (dmg > 0) Registry.runOnHit(atk, def, dmg, { ix, iy, heavy, sfx, isMeleeBody, isDot, partKey, crit, pierceAll, isBloodSkill });
-  checkDeathOrAnime(def, pierceAll); return;
+    if (prevHp > 0) {
+      Registry.runOnHit(atk, def, prevHp, {
+        ix: info.tip.x, iy: info.tip.y, heavy: true, sfx: 'divineHit',
+        isMeleeBody: true, isDot: false, partKey: pk, crit: true, pierceAll: true, isBloodSkill: false
+      });
+    }
+    checkDeathOrAnime(def, true); return;
   }
 
   if (!info.ignoreArmor && !info.bloodSkill && def.state === 'BLOCK' && def.facing === -nx && def.stun <= 0 && info.kind !== 'trip' && !atk.assassinStealth && !def.bloodGodActive) {
@@ -651,7 +661,7 @@ function separateBodies() {
       const a = fighters[i], b = fighters[j];
       if (a.dead || b.dead || a.ridingDragon || b.ridingDragon || linked(a, b) || linked(b, a)) continue;
       if (Math.abs(a.hip.y - b.hip.y) > 72 * Math.max(a.scale, b.scale)) continue;
-      let dx = b.hip.x - a.hip.x; const md = 21 * (a.scale + b.scale);
+      let dx = b.hip.x - a.hip.x; const md = 16 * (a.scale + b.scale);
       if (Math.abs(dx) < md) { if (Math.abs(dx) < 0.5) dx = (a.id < b.id ? 1 : -1) * 0.5; const dir = Math.sign(dx), push = (md - Math.abs(dx)) * 0.28; a.hip.x -= dir * push; b.hip.x += dir * push; }
     }
   }
@@ -995,7 +1005,7 @@ Fighter.prototype.executeSkill = function(sk, opp, all) {
     playSFX('clash'); flashAlpha = 0.28; spawnRing(this.hip.x, this.hip.y, '#67e8f9', 360, 10);
     spawnPopup(this.head.x, this.head.y - 30, 'KỶ BĂNG HÀ!', '#cffafe', 18);
     for (const o of all) {
-      if (o !== this && !o.dead && !isGodLike(o)) { o.freezeTimer = 2.6; dealDamage(this, o, 5, o.chest.x, o.chest.y, 0, 0, false, 'block', null, 'torso', false, false, false, false, true); }
+      if (o !== this && !o.dead && !isGodLike(o) && !Registry.isFriendly(this, o)) { o.freezeTimer = 2.6; dealDamage(this, o, 5, o.chest.x, o.chest.y, 0, 0, false, 'block', null, 'torso', false, false, false, false, true); }
     }
     for (const h of hazards) if (h.kind === 'firePuddle') { h.kind = 'glue'; h.life = Math.min(h.life, 4); }
   } else if (sk === 'telekinesis') {
@@ -1072,7 +1082,7 @@ Fighter.prototype.fireBeam = function(opp) {
   for (const n of this.nodes) addV(n, -Math.cos(a) * 9, -Math.sin(a) * 6);
   playSFX('laser'); shake = Math.max(shake, 12);
   for (const f of fighters) {
-    if (f !== this && !f.dead && distToSeg(f.chest.x, f.chest.y, bx, by, ex, ey) < 38 * f.scale) {
+    if (f !== this && !f.dead && !Registry.isFriendly(this, f) && distToSeg(f.chest.x, f.chest.y, bx, by, ex, ey) < 38 * f.scale) {
       dealDamage(this, f, this.stat('damage') * 1.9, f.chest.x, f.chest.y, Math.cos(a) * 15, Math.sin(a) * 10 - 4, true, 'hit', 'CHƯỞNG!', 'torso', false);
     }
   }
@@ -1142,7 +1152,10 @@ Fighter.prototype.fireRanged = function(opp, wid) {
     projectiles.push({ kind: 'bullet', x: mx, y: my, vx: Math.cos(a) * 23, vy: Math.sin(a) * 23, owner: this, life: 1.8, color: '#fef08a', r: 3.5, dmg, assassinShot: isAssassinShot });
     playSFX('gun'); if (this.burstLeft <= 0) { this.burstLeft = 2; this.burstTimer = 0.11; }
   } else if (wid === 'flamethrower') {
-    for (let i = 0; i < 2; i++) { const ag = a + rand(-0.18, 0.18); projectiles.push({ kind: 'flame', x: mx, y: my, vx: Math.cos(ag) * rand(9, 13), vy: Math.sin(ag) * rand(9, 13), owner: this, life: 0.45, color: '#fb923c', r: 7, dmg }); }
+    if (projectiles.length < 75) {
+      const ag = a + rand(-0.16, 0.16);
+      projectiles.push({ kind: 'flame', x: mx, y: my, vx: Math.cos(ag) * rand(10, 14), vy: Math.sin(ag) * rand(10, 14), owner: this, life: 0.42, color: '#fb923c', r: 9, dmg: dmg * 1.4 });
+    }
     playSFX('flame');
   } else if (wid === 'glueGun') {
     projectiles.push({ kind: 'glue', x: mx, y: my, vx: Math.cos(a) * 14, vy: Math.sin(a) * 14 - 2, owner: this, life: 2, color: '#a3e635', r: 6.5, dmg: 2 });
@@ -1154,7 +1167,7 @@ Fighter.prototype.fireRanged = function(opp, wid) {
 
   if (['pistol', 'shotgun', 'rifle', 'bazooka'].includes(wid)) spawnSparks(mx, my, Math.cos(a), Math.sin(a), '#fde047', wid === 'shotgun' ? 11 : 6, wid === 'bazooka' ? 10 : 8);
   if (w.recoil && !this.ridingDragon) for (const n of this.nodes) addV(n, -Math.cos(a) * w.recoil * 0.55, -Math.sin(a) * w.recoil * 0.45);
-  this.weaponCd = w.cd / Math.max(0.5, this.stat('attackSpeed'));
+  this.weaponCd = Math.max(wid === 'flamethrower' ? 0.065 : 0.04, w.cd / Math.max(0.5, this.stat('attackSpeed')));
 };
 
 Fighter.prototype.launchFromWall = function(opp, isA) {
