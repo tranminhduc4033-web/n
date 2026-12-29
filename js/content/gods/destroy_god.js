@@ -9,6 +9,7 @@
 
   function removeOnePart(victim, atk) {
     if (!victim || victim.dead || !victim.parts) return;
+    if (victim.pixelTimer > 0) { victim.pixelHp = Math.max(0, victim.pixelHp - victim.pixelMax * 0.25); victim.hp = Math.max(0, Math.round(victim.pixelHp)); checkDeathOrAnime(victim, true); return; }
     const limbs = ['lArm', 'rArm', 'lLeg', 'rLeg'].filter(k => victim.parts[k].hp > 0);
     const pool = limbs.length ? limbs : PART_KEYS.filter(k => victim.parts[k].hp > 0);
     if (!pool.length) return;
@@ -28,7 +29,7 @@
 
   Registry.registerWeapon({
     id: 'destroyScythe',
-    name: 'Lưỡi Hái Hủy Diệt (×2 Tốc)',
+    name: 'Lưỡi Hái Hủy Diệt',
     type: 'melee',
     range: 84,
     dmg: 2.45,
@@ -56,6 +57,7 @@
     onHit(attacker, target, dmg, info) {
       if (!attacker || attacker.weaponId !== 'destroyScythe' || !target || target.dead || info.isDot || !info.isMeleeBody) return;
       const pk = info.partKey || 'torso';
+      if (target.pixelTimer > 0) { target.pixelHp = Math.max(0, target.pixelHp * 0.5); target.hp = Math.max(0, Math.round(target.pixelHp)); checkDeathOrAnime(target, true); return; }
       const p = target.parts[pk];
       if (p && p.hp > 1) {
         const cut = p.hp * 0.50;
@@ -113,7 +115,7 @@
 
   Registry.registerSkill({
     id: 'destroyGod',
-    name: 'Thần Hủy Diệt (3s · Quả Cầu)',
+    name: 'Thần Hủy Diệt',
     cat: 'evolution',
     mp: 0,
     cd: 999,
@@ -160,6 +162,7 @@
     onUpdatePassive(fighter, all, dt) {
       const d = fighter.pluginData;
       if (d._dgWaiting && fighter.dead) {
+        if (fighter.voidDead) { d._dgWaiting = false; return; }
         d._dgWaitTimer -= dt;
         if (d._dgWaitTimer <= 0) {
           d._dgWaiting = false;
@@ -430,11 +433,6 @@
       ctx.save();
       ctx.fillStyle = `rgba(38,6,58,${0.45 + t * 0.35})`;
       ctx.fillRect(-1000, 0, W + 2000, H);
-      ctx.font = '900 38px system-ui';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#f5d0fe';
-      setGlow(ctx, '#e879f9', 28);
-      ctx.fillText('💥 HỦY DIỆT TOÀN BỘ THẾ GIỚI (×20) 💥', W / 2, CEIL + 80);
       ctx.restore();
       return true;
     },

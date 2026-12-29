@@ -8,7 +8,7 @@
 
   Registry.registerWeapon({
     id: 'magnet',
-    name: 'Nam Châm (Nuốt Đồ)',
+    name: 'Nam Châm',
     type: 'melee',
     range: 38,
     dmg: 0.72,

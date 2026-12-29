@@ -13,7 +13,7 @@
 
   Registry.registerArmor({
     id: 'knightArmor',
-    name: 'Giáp Hiệp Sĩ Hoàng Gia (Kháng Crit)',
+    name: 'Giáp Hiệp Sĩ Hoàng Gia',
     parts: PART_KEYS,
     dur: 24,
     dmgRed: 0.50,

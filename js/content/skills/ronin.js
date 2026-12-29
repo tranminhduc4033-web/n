@@ -5,7 +5,7 @@
 
   Registry.registerSkill({
     id: 'ronin',
-    name: 'Kiếm Khách Iaido (Nón Lá · Lướt Chém)',
+    name: 'Kiếm Khách Iaido',
     cat: 'advanced',
     group: 'martial',
     mp: 0,
@@ -43,8 +43,7 @@
           for (const o of all) {
             if (o === f || o.dead || Registry.isFriendly(f, o)) continue;
             if (distToSeg(o.chest.x, o.chest.y, sx, sy, ex, sy) < 58 * o.scale) {
-              if (!isGodLike(o)) { o.bleedTimer = Math.max(o.bleedTimer, 3.0); o.bleedOwner = f; }
-              dealDamage(f, o, f.stat('damage') * 1.95, o.chest.x, o.chest.y, f.facing * 12, -4, true, 'slashCrit', 'RÚT KIẾM!', 'torso', true, true, false, true);
+              if (dealDamage(f, o, f.stat('damage') * 1.95, o.chest.x, o.chest.y, f.facing * 12, -4, true, 'slashCrit', 'RÚT KIẾM!', 'torso', true, true, false, true) && !o.dead && !isGodLike(o)) { o.bleedTimer = Math.max(o.bleedTimer, 3.0); o.bleedOwner = f; }
             }
           }
           d._roninCd = 4.8;

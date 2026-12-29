@@ -90,7 +90,7 @@
 
   Registry.registerSkill({
     id: 'elephant',
-    name: 'Triệu hồi Voi (1.5× HP)',
+    name: 'Triệu hồi Voi',
     cat: 'evolution',
     mp: 0,
     cd: 999,

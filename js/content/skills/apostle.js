@@ -8,7 +8,7 @@
 
   Registry.registerSkill({
     id: 'apostle',
-    name: 'Tín Đồ (Thần ×2 · Không Chung Thần)',
+    name: 'Tín Đồ',
     cat: 'evolution',
     mp: 0,
     cd: 999,
@@ -33,11 +33,10 @@
     },
     onCalcStat(fighter, key, val) {
       if (!isGodLike(fighter) || !BOOST.includes(key)) return val;
-      const hasApostle = fighters.some(f => !f.dead && f.skills && f.skills.has('apostle'));
-      return hasApostle ? val * 2 : val;
+      return fighters.some(f => !f.dead && f.skills && f.skills.has('apostle') && Registry.isFriendly(fighter, f)) ? val * 2 : val;
     },
     onIncomingDamage(atk, def, ctx) {
-      if (ctx.phase === 'pre' && def && def.skills && def.skills.has('apostle') && isGodLike(atk)) {
+      if (ctx.phase === 'pre' && def && def.skills && def.skills.has('apostle') && isGodLike(atk) && Registry.isFriendly(atk, def)) {
         ctx.cancel = true;
         return true;
       }

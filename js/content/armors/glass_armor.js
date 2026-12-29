@@ -13,7 +13,7 @@
 
   Registry.registerArmor({
     id: 'glassArmor',
-    name: 'Giáp Thủy Tinh (+Dame/Vỡ Mảnh)',
+    name: 'Giáp Thủy Tinh',
     parts: PART_KEYS,
     dur: 2,
     dmgRed: 0.12,

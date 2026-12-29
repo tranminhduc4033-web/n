@@ -17,7 +17,7 @@
   // 1. Drone Chiến Đấu (Bắn tỉa địch bay/tàng hình · Sợ EMP/Sét)
   Registry.registerSkill({
     id: 'combatDrone',
-    name: 'Triệu hồi Drone (Khắc Tàng Hình/Bay)',
+    name: 'Triệu hồi Drone',
     cat: 'advanced',
     group: 'summon',
     mp: 28,
@@ -38,7 +38,7 @@
           x: f.chest.x, y: f.chest.y - 60, headX: f.chest.x, headY: f.chest.y - 60,
           facing: f.facing, scale: 0.9, dead: false, hurtFlash: 0, shotCd: 0.4, life: 16.0,
           takeDamage(raw, atk, ix, iy) {
-            if (this.dead || atk === this.owner) return;
+            if (this.dead || atk === this.owner || Registry.isFriendly(this.owner, atk)) return;
             this.hp = Math.max(0, this.hp - Math.max(1, raw));
             this.hurtFlash = 1;
             spawnSparks(this.x, this.y, 0, -1, '#38bdf8', 5, 6);
@@ -62,7 +62,7 @@
         if (koTimer > 0 || winnerText !== '') continue;
 
         // Sợ Sét: nếu có tia sét rơi trúng gần Drone -> nổ luôn
-        if (lightnings.some(l => l.owner !== d.owner && Math.abs(l.x - d.x) < 42)) {
+        if (lightnings.some(l => l.owner !== d.owner && !Registry.isFriendly(d.owner, l.owner) && Math.abs(l.x - d.x) < 42)) {
           d.takeDamage(99999, null, d.x, d.y);
           drones.splice(i, 1); continue;
         }
@@ -104,7 +104,7 @@
   // 2. Bầy Ong (Đốt liên tục giảm Chính Xác · Cháy khi gặp Lửa · Tan khi gặp Lốc Gió)
   Registry.registerSkill({
     id: 'beeSwarm',
-    name: 'Triệu hồi Bầy Ong (Sợ Lửa & Gió)',
+    name: 'Triệu hồi Bầy Ong',
     cat: 'basic',
     group: 'summon',
     mp: 20,
@@ -137,8 +137,7 @@
           sw.y += clamp((opp.chest.y - sw.y) * 0.08, -7, 7);
           if (sw.tick <= 0 && dist(sw.x, sw.y, opp.chest.x, opp.chest.y) < 52) {
             sw.tick = 0.45;
-            if (!isGodLike(opp)) opp.spitBlindTimer = Math.max(opp.spitBlindTimer, 1.5);
-            dealDamage(sw.owner, opp, Math.max(4, sw.owner.stat('damage') * 0.28), opp.head.x, opp.head.y, 0, -1, false, 'hit', 'ONG ĐỐT!', 'head', false, false, false, false, false, true);
+            if (dealDamage(sw.owner, opp, Math.max(4, sw.owner.stat('damage') * 0.28), opp.head.x, opp.head.y, 0, -1, false, 'hit', 'ONG ĐỐT!', 'head', false, false, false, false, false, true) && !opp.dead) { if (!isGodLike(opp)) opp.spitBlindTimer = Math.max(opp.spitBlindTimer, 1.5); }
           }
         }
       }
@@ -169,7 +168,7 @@
   // 3. Bầy Sói Con (2 con sói săn nhỏ · Cắn chảy máu cộng hưởng Ma Sói/Người Sói)
   Registry.registerSkill({
     id: 'wolfPack',
-    name: 'Triệu hồi Bầy Sói (Cộng Hưởng Sói)',
+    name: 'Triệu hồi Bầy Sói',
     cat: 'advanced',
     group: 'summon',
     mp: 32,
@@ -192,7 +191,7 @@
             headX: f.hip.x, headY: f.hip.y - 16,
             facing: f.facing, scale: 0.95, dead: false, hurtFlash: 0, atkCd: 0.45 + k * 0.3, phase: rand(0, 6), life: 18.0,
             takeDamage(raw, atk) {
-              if (this.dead || atk === this.owner) return;
+              if (this.dead || atk === this.owner || Registry.isFriendly(this.owner, atk)) return;
               this.hp = Math.max(0, this.hp - Math.max(1, raw));
               this.hurtFlash = 1;
               if (this.hp <= 0) {
@@ -249,8 +248,7 @@
           if (d2d < 58 * opp.scale && w.atkCd <= 0) {
             w.atkCd = 0.88;
             const dmg = Math.max(8, w.owner.stat('damage') * 0.55 * packBonus);
-            if (!isGodLike(opp)) { opp.bleedTimer = Math.max(opp.bleedTimer, 3.5); opp.bleedOwner = w.owner; }
-            dealDamage(w.owner, opp, dmg, opp.hip.x, opp.hip.y, w.facing * 5, 2, false, 'slashCrit', 'SÓI CẮN!', 'lLeg', true);
+            if (dealDamage(w.owner, opp, dmg, opp.hip.x, opp.hip.y, w.facing * 5, 2, false, 'slashCrit', 'SÓI CẮN!', 'lLeg', true) && !opp.dead && !isGodLike(opp)) { opp.bleedTimer = Math.max(opp.bleedTimer, 3.5); opp.bleedOwner = w.owner; }
             if (hasSilver(opp)) {
               w.takeDamage(w.maxHp * 0.35, opp);
               spawnPopup(w.x, w.y - 24, 'BỎNG BẠC!', '#f8fafc', 11);

@@ -7,7 +7,7 @@
 
   Registry.registerWeapon({
     id: 'silverSword',
-    name: 'Kiếm Bạc (Diệt Ma Sói)',
+    name: 'Kiếm Bạc',
     type: 'melee',
     range: 68,
     dmg: 1.48,

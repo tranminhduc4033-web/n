@@ -726,7 +726,6 @@
   <!-- POPOVER CÀI ĐẶT -->
   <div id="settingsPopover" class="settings-popover hidden">
     <div class="sp-title">⚙ Cài đặt hiển thị &amp; trận</div>
-    <button id="btnPopups" class="active"><span>Chữ hiệu ứng</span><b>BẬT</b></button>
     <button id="btnDmg" class="active"><span>Số sát thương</span><b>BẬT</b></button>
     <button id="btnChaos"><span>Tần suất chiêu</span><b>Vừa</b></button>
     <button id="btnLowG"><span>Trọng lực thấp</span><b>TẮT</b></button>
@@ -861,11 +860,15 @@
 <!-- NẠP LOGIC THEO THỨ TỰ (CORE → REGISTRY → CONTENT → MAIN) -->
 <script src="js/core/config.js"></script>
 <script src="js/registry.js"></script>
+<script src="js/core/mode_manager.js"></script>
 <script src="js/core/physics.js"></script>
 <script src="js/core/entities.js"></script>
+<script src="js/core/vfx.js"></script>
 <script src="js/core/skills.js"></script>
 <script src="js/core/ai.js"></script>
+<script src="js/core/ai_brain.js"></script>
 <script src="js/core/render.js"></script>
+<script src="js/core/points.js"></script>
 
 <!-- CONTENT PLUGINS (Đợt 2 & 3) -->
 <script src="js/content/weapons/viking_pack.js"></script>
@@ -905,9 +908,6 @@
 
 <!-- CONTENT PLUGINS (Thêm file mới trong js/content/weapons/, js/content/skills/, js/content/gods/ tại đây) -->
 <!-- Ví dụ:
-<script src="js/content/weapons/my_weapon.js"></script>
-<script src="js/content/skills/my_skill.js"></script>
-<script src="js/content/gods/my_god.js"></script>
 -->
 <script src="js/content/armors/straw_armor.js"></script>
 <script src="js/content/armors/glass_armor.js"></script>
@@ -940,11 +940,11 @@
 <script src="js/content/skills/snowman.js"></script>
 <script src="js/content/skills/necromancer.js"></script>
 <script src="js/content/skills/catapult.js"></script>
-<script src="js/core/points.js"></script>
-<script src="js/core/tower_floors.js"></script>
-<script src="js/core/tower.js"></script>
-<script src="js/core/menu_ui.js"></script>
-<script src="js/core/tabs.js"></script>
+<script src="js/content/skills/adaptive.js"></script>
+<script src="js/modes/tower/tower_floors.js"></script>
+<script src="js/modes/tower/tower.js"></script>
+<script src="js/modes/tabs/tabs.js"></script>
+<script src="js/ui/menu_ui.js"></script>
 <script src="js/core/main.js"></script>
 </body>
 </html>

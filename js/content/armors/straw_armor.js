@@ -3,7 +3,7 @@
 (() => {
   Registry.registerArmor({
     id: 'strawArmor',
-    name: 'Giáp Rơm (Dễ Cháy)',
+    name: 'Giáp Rơm',
     parts: PART_KEYS,
     dur: 6,
     dmgRed: 0.14,

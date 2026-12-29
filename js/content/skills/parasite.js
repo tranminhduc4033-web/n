@@ -8,7 +8,7 @@
 
   Registry.registerSkill({
     id: 'parasite',
-    name: 'Ký Sinh Trùng (7 Lần Nuốt)',
+    name: 'Ký Sinh Trùng',
     cat: 'evolution',
     mp: 0,
     cd: 999,

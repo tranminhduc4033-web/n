@@ -6,7 +6,7 @@
 
   Registry.registerSkill({
     id: 'catapult',
-    name: 'Máy Bắn Đá (Pháo Binh Tầm Xa)',
+    name: 'Máy Bắn Đá',
     cat: 'advanced',
     group: 'tech',
     mp: 0,
@@ -36,11 +36,13 @@
           catapults.splice(i, 1); continue;
         }
         // Nhận sát thương từ đạn địch
-        for (const pr of projectiles) {
+        for (let pi = projectiles.length - 1; pi >= 0; pi--) {
+          const pr = projectiles[pi];
           if (pr.owner === c.owner || Registry.isFriendly(c.owner, pr.owner)) continue;
           if (dist(pr.x, pr.y, c.x, c.y) < 42 + pr.r) {
             c.hp -= (pr.dmg || 10);
-            pr.life = 0;
+            projectiles.splice(pi, 1);
+            if (c.hp <= 0) break;
           }
         }
         if (c.hp <= 0) continue;

@@ -90,7 +90,7 @@ const DEFAULT_ARMOR_PTS = {
 };
 
 const DEFAULT_WEP_PTS = {
-  none: 0, lute: 0, starLantern: 0, vacuum: 35, stick: 45, bow: 75,
+  cavemanClub: 100, none: 0, lute: 0, starLantern: 0, vacuum: 35, stick: 45, bow: 75,
   slipper: 105, magnet: 150, knuckles: 225, glueGun: 250, staff: 250,
   dagger: 275, snakeGun: 350, pan: 400, mirror: 430, shrinkGun: 500,
   pencil: 500, pistol: 650, stunBaton: 650, shortSword: 750, scythe: 750,

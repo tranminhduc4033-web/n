@@ -149,7 +149,7 @@ function drawWings(ctx, cx, cy, s, evil = false) {
         wg.addColorStop(0, 'rgba(255,255,255,.95)'); wg.addColorStop(0.6, 'rgba(254,240,138,.78)'); wg.addColorStop(1, 'rgba(251,191,36,0)');
         ctx.fillStyle = wg; ctx.beginPath();
         ctx.ellipse(dir * (36 - k * 5) * s, (-4 + k * 6) * s + flap * 0.3, (42 - k * 6) * s, (13 - k * 1.5) * s, dir * -0.15, 0, 6.283); ctx.fill();
-        ctx.restore();
+         ctx.restore();
       }
     }
     ctx.restore();
@@ -415,7 +415,6 @@ Fighter.prototype.draw = function(ctx) {
     const g = ctx.createRadialGradient(this.hip.x, this.hip.y - 16 * s, 8, this.hip.x, this.hip.y - 16 * s, r);
     g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(this.hip.x, this.hip.y - 16 * s, r, 0, 6.283); ctx.fill(); ctx.restore();
-    if (this.animeActive && Math.random() < 0.38) spawnParts(this.hip.x + rand(-24, 24) * s, this.hip.y + rand(-30, 30) * s, '#fde047', 1, 3.2, 18, 2.8);
   }
   if (this.auraFearTimer > 0 && !this.dead) {
     ctx.save(); ctx.strokeStyle = 'rgba(168,85,247,.75)'; ctx.lineWidth = 2.2;
@@ -426,23 +425,9 @@ Fighter.prototype.draw = function(ctx) {
     ctx.restore();
   }
 
-  if (gfxLevel >= 2 && this.isAttackActive() && this.trail) {
-    const keys = ['kick', 'spinKick', 'dropKick', 'trip', 'wallAmbush'].includes(this.attackType) ? [this.canUse('rLeg') ? 'rFoot' : 'lFoot'] : [this.canUse('rArm') ? 'rHand' : 'lHand'];
-    for (const k of keys) {
-      const arr = this.trail[k]; if (!arr || arr.length < 2) continue;
-      ctx.save(); ctx.lineCap = 'round';
-      for (let i = 1; i < arr.length; i++) {
-        if (dist(arr[i - 1].x, arr[i - 1].y, arr[i].x, arr[i].y) > 52 * s) continue;
-        const t = i / arr.length;
-        ctx.strokeStyle = this.attackType === 'bloodSpear' || this.attackType === 'wolfClaw' ? '#ef4444' : (this.attackType === 'divinePierce' || this.attackType === 'wallAmbush' || this.attackType === 'chargedPunch' ? '#fde047' : this.accent);
-        ctx.globalAlpha = t * 0.56; ctx.lineWidth = t * 13 * s;
-        ctx.beginPath(); ctx.moveTo(arr[i - 1].x, arr[i - 1].y); ctx.lineTo(arr[i].x, arr[i].y); ctx.stroke();
-      }
-      ctx.restore();
-    }
-  }
-
-  if (!eaten.head) {
+  const scarfCoveringArmor = ['knightArmor', 'spartanArmor', 'ironman', 'heavy', 'riceCooker'].some(id =>
+    Object.values(this.armor).some(ar => ar.id === id && ar.dur > 0 && ar.assembled));
+  if (!eaten.head && this.state !== 'DODGE' && !scarfCoveringArmor) {
     ctx.save();
     ctx.strokeStyle = this.portalGodActive ? '#e0f2fe'
       : (this.bloodGodActive ? '#991b1b'
@@ -450,7 +435,7 @@ Fighter.prototype.draw = function(ctx) {
           : (this.demonKingActive || this.evilActive ? '#a855f7'
             : (this.werewolfActive ? '#b91c1c'
               : (this.demonActive ? '#ef4444' : (this.animeActive ? '#fde047' : this.accent))))));
-    ctx.lineWidth = Math.max(2, 6 * s); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(1, 3.2 * s); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.beginPath(); ctx.moveTo(this.scarf[0].x, this.scarf[0].y);
     for (let i = 1; i < this.scarf.length; i++) ctx.lineTo(this.scarf[i].x, this.scarf[i].y);
     ctx.stroke(); ctx.restore();
@@ -2038,17 +2023,17 @@ function drawWorldFX() {
     ctx.save();
     for (let k = 0; k < 11; k++) {
       const yy = tn.y - k * 34, rx = 18 + k * 9, off = Math.sin(simTime * 22 + k * 0.9) * 12;
-      ctx.strokeStyle = tn.fire ? `rgba(251,146,60,${0.78 - k * 0.04})` : `rgba(186,230,253,${0.68 - k * 0.045})`;
+      ctx.strokeStyle = tn.fire ? `rgba(251,146,60,${0.78 - k * 0.04})` : tn.ice ? `rgba(125,211,252,${0.78 - k * 0.04})` : `rgba(186,230,253,${0.68 - k * 0.045})`;
       ctx.lineWidth = 4.5 - k * 0.2; ctx.beginPath(); ctx.ellipse(tn.x + off, yy, rx, 8, 0, 0, 6.283); ctx.stroke();
     }
-    ctx.fillStyle = tn.fire ? 'rgba(253,224,71,.78)' : 'rgba(226,232,240,.68)';
+    ctx.fillStyle = tn.fire ? 'rgba(253,224,71,.78)' : tn.ice ? '#e0f2fe' : 'rgba(226,232,240,.68)';
     for (let i = 0; i < 6; i++) { const a = simTime * 10 + i * 1.05; ctx.fillRect(tn.x + Math.cos(a) * (35 + i * 5), tn.y - 48 - i * 44, 5.5, 5.5); }
     ctx.restore();
   }
 
   if (nukeBomb && nukeBomb.delay <= 0) { ctx.save(); ctx.translate(nukeBomb.x, nukeBomb.y); ctx.fillStyle = '#475569'; ctx.beginPath(); ctx.ellipse(0, 0, 22, 42, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = '#ef4444'; ctx.fillRect(-16, -24, 32, 12); ctx.restore(); }
   for (const dw of droppedWeapons) { const w = WMAP[dw.id]; ctx.save(); ctx.translate(dw.x, dw.y); ctx.rotate(dw.rot || 0); setGlow(ctx, '#fde047', 10); ctx.fillStyle = w ? w.color : '#fde047'; ctx.fillRect(-13, -3.5, 26, 7); ctx.fillStyle = '#fff'; ctx.fillRect(7, -2, 6, 4); ctx.restore(); }
-  for (const a of afterimages) { const p = a.pts; ctx.save(); ctx.globalAlpha = a.alpha * 0.42; ctx.strokeStyle = a.color; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); for (const [i, j] of [[0,1],[1,2],[1,3],[3,4],[1,5],[5,6],[0,7],[7,8],[0,9],[9,10]]) { ctx.moveTo(p[i].x, p[i].y); ctx.lineTo(p[j].x, p[j].y); } ctx.stroke(); ctx.fillStyle = a.color; ctx.beginPath(); ctx.arc(p[2].x, p[2].y, a.headR, 0, 6.283); ctx.fill(); ctx.restore(); }
+  for (const a of afterimages) { const p = a.pts; ctx.save(); ctx.globalAlpha = Math.min(0.18, a.alpha); ctx.strokeStyle = a.color; ctx.lineWidth = 4.5 * (a.scale || 1); ctx.lineCap = 'butt'; ctx.beginPath(); for (const [i, j] of [[0,1],[1,2],[1,3],[3,4],[1,5],[5,6],[0,7],[7,8],[0,9],[9,10]]) { ctx.moveTo(p[i].x, p[i].y); ctx.lineTo(p[j].x, p[j].y); } ctx.stroke(); ctx.fillStyle = a.color; ctx.beginPath(); ctx.arc(p[2].x, p[2].y, a.headR, 0, 6.283); ctx.fill(); ctx.restore(); }
   for (const bh of blackholes) { ctx.save(); const g = ctx.createRadialGradient(bh.x, bh.y, 10, bh.x, bh.y, 120); g.addColorStop(0, '#000'); g.addColorStop(0.5, 'rgba(168,85,247,.7)'); g.addColorStop(1, 'rgba(168,85,247,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bh.x, bh.y, 120, 0, 6.283); ctx.fill(); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(bh.x, bh.y, bh.r || 24, 0, 6.283); ctx.fill(); ctx.restore(); }
   for (const b of beams) { ctx.save(); ctx.globalAlpha = clamp(b.life / 0.36, 0, 1); ctx.lineCap = 'round'; ctx.strokeStyle = b.color; ctx.lineWidth = 32 * (b.life / 0.36); ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 12 * (b.life / 0.36); ctx.stroke(); ctx.restore(); }
 
@@ -2103,12 +2088,10 @@ function drawCutsceneOverlay() {
 
   if (focusCam.type === 'trueGod') {
     ctx.save(); ctx.fillStyle = 'rgba(254,240,138,.28)'; ctx.fillRect(-1000, 0, W + 2000, H);
-    ctx.font = '900 34px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; setGlow(ctx, '#fde047', 26);
-    ctx.fillText('☀️ CHÂN THẦN GIÁNG LÂM ☀️', W / 2, CEIL + 76); ctx.restore();
+    ctx.restore();
   } else if (focusCam.type === 'judgment') {
     ctx.save(); ctx.fillStyle = 'rgba(254,240,138,.22)'; ctx.fillRect(-1000, 0, W + 2000, H);
-    ctx.font = '900 32px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fef08a'; setGlow(ctx, '#f59e0b', 24);
-    ctx.fillText('⚖ PHÁN QUYẾT CUỐI CÙNG (-99% ĐẦU) ⚖', W / 2, CEIL + 74); ctx.restore();
+    ctx.restore();
   } else if (focusCam.type === 'portalSever') {
     ctx.save(); ctx.fillStyle = 'rgba(8,24,48,.48)'; ctx.fillRect(-1000, 0, W + 2000, H);
     if (focusCam.cuts) {
@@ -2118,34 +2101,27 @@ function drawCutsceneOverlay() {
         ctx.save(); ctx.translate(anc.x, anc.y); setGlow(ctx, '#38bdf8', 18);
         ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.ellipse(0, 0, 52 * (1 - t * 0.65), 14, 0.25, 0, 6.283); ctx.stroke();
-        ctx.restore();
+       ctx.restore();
       }
     }
-    ctx.font = '900 32px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#7dd3fc'; setGlow(ctx, '#38bdf8', 24);
-    ctx.fillText('🌀 ĐOẠT GIỚI MÔN 🌀', W / 2, CEIL + 74); ctx.restore();
+    ctx.restore();
   } else if (focusCam.type === 'evilAbyss') {
     ctx.save(); ctx.fillStyle = 'rgba(18,4,32,.52)'; ctx.fillRect(-1000, 0, W + 2000, H);
-    ctx.font = '900 32px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#e879f9'; setGlow(ctx, '#9333ea', 24);
-    ctx.fillText('🦷 QUÁI VẬT VỰC THẲM 🦷', W / 2, CEIL + 74); ctx.restore();
+    ctx.restore();
   } else if (focusCam.type === 'portalGod') {
     ctx.save(); ctx.fillStyle = 'rgba(8,24,48,.48)'; ctx.fillRect(-1000, 0, W + 2000, H);
-    ctx.font = '900 32px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#7dd3fc'; setGlow(ctx, '#38bdf8', 22);
-    ctx.fillText('🌀 HƯ KHÔNG THẦN GIÁNG LÂM 🌀', W / 2, CEIL + 74); ctx.restore();
+    ctx.restore();
   } else if (focusCam.type === 'bloodGod') {
     ctx.save(); ctx.fillStyle = 'rgba(42,4,10,.45)'; ctx.fillRect(-1000, 0, W + 2000, H);
-    ctx.font = '900 32px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#ef4444'; setGlow(ctx, '#991b1b', 20);
-    ctx.fillText('🩸 HUYẾT THẦN GIÁNG LÂM 🩸', W / 2, CEIL + 74); ctx.restore();
+    ctx.restore();
   } else if (focusCam.type === 'werewolf') {
     ctx.save();
     ctx.fillStyle = 'rgba(24,6,10,.34)'; ctx.fillRect(-1000, 0, W + 2000, H);
     ctx.fillStyle = 'rgba(239,68,68,.25)'; ctx.beginPath(); ctx.arc(W * 0.82, H * 0.22, 68, 0, 6.283); ctx.fill();
-    ctx.font = '900 30px system-ui'; ctx.textAlign = 'center';
-    ctx.fillStyle = '#fca5a5'; setGlow(ctx, '#dc2626', 16);
-    ctx.fillText('🐺 HUYẾT NGUYỆT — HÓA NGƯỜI SÓI! 🐺', W / 2, CEIL + 72); ctx.restore();
+    ctx.restore();
   } else if (focusCam.type === 'assassin50') {
     ctx.save(); ctx.fillStyle = 'rgba(15,6,30,.42)'; ctx.fillRect(-1000, 0, W + 2000, H);
-    ctx.font = '900 28px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#e9d5ff'; setGlow(ctx, '#a855f7', 16);
-    ctx.fillText(t < 0.55 ? '🗡 ÁM SÁT — LÁCH BÓNG!' : '💥 ĐOẠT MỆNH CRIT ×3 ĐẦU!', W / 2, CEIL + 72); ctx.restore();
+    ctx.restore();
   } else if (focusCam.type === 'domainIntro') {
     const cx = W / 2, cy = H * 0.42;
     ctx.save(); ctx.fillStyle = 'rgba(6,18,42,.52)'; ctx.fillRect(-1000, 0, W + 2000, H);
@@ -2154,8 +2130,6 @@ function drawCutsceneOverlay() {
     ctx.beginPath(); ctx.arc(0, 0, 80 + t * 240, 0, 6.283); ctx.stroke();
     ctx.setLineDash([16, 10]); ctx.beginPath(); ctx.arc(0, 0, 110 + t * 320, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
     ctx.restore();
-    ctx.save(); ctx.font = '900 30px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#7dd3fc';
-    ctx.fillText(t < 0.55 ? 'SNAP! ✦ TRIỂN KHAI LÃNH ĐỊA!' : 'LÃNH ĐỊA ×5 CHỈ SỐ!', W / 2, CEIL + 72); ctx.restore();
   } else if (focusCam.type === 'lifeButton') {
     const f = focusCam.fighter, shk = Math.sin(simTime * 40) * 3;
     ctx.save(); ctx.fillStyle = 'rgba(10,4,10,.62)'; ctx.fillRect(-1000, 0, W + 2000, H);
@@ -2168,8 +2142,7 @@ function drawCutsceneOverlay() {
     ctx.fillStyle = '#475569'; ctx.fillRect(bx - 42 + shk, by + 10, 84, 24);
     ctx.fillStyle = '#ef4444'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.ellipse(bx + shk, by + (t > 0.65 ? 10 : 0), 32, 20, 0, 0, 6.283); ctx.fill(); ctx.stroke();
-    ctx.textAlign = 'center'; ctx.font = '900 28px system-ui'; ctx.fillStyle = '#fca5a5';
-    ctx.fillText('💦 NÚT BẤM SINH TỬ 💦', W / 2, CEIL + 72); ctx.restore();
+    ctx.restore();
   } else if (focusCam.type === 'dragonCall') {
     const isFire = focusCam.elem === 'fire';
     ctx.save();
@@ -2184,12 +2157,7 @@ function drawCutsceneOverlay() {
       ctx.fillStyle = isFire ? '#7f1d1d' : '#cbd5e1'; ctx.strokeStyle = isFire ? '#f97316' : '#38bdf8'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(-60, 0); ctx.lineTo(40, -10); ctx.lineTo(70, -2); ctx.lineTo(40, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(-10, -4); ctx.lineTo(-45, -72); ctx.lineTo(18, -22); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.restore();
-      ctx.font = '900 28px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = isFire ? '#fb923c' : '#7dd3fc';
-      ctx.fillText(isFire ? '🔥 RỒNG LỬA ĐANG LAO TỚI! 🔥' : '❄️ RỒNG BĂNG ĐANG LAO TỚI! ❄️', W / 2, CEIL + 72);
-    } else {
-      ctx.font = '900 24px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fef08a';
-      ctx.fillText('📣 TRIỆU HỒI LONG TỘC!!', W / 2, CEIL + 72);
+     ctx.restore();
     }
     ctx.restore();
   } else if (focusCam.type === 'isekai') {

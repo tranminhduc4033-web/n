@@ -44,7 +44,7 @@
       }
     },
     onUpdateWorld() {
-      if (koTimer <= 0 && winnerText !== '') {
+      if (winnerText !== '' && (koTimer <= 0 || !fighters.some(f => !f.dead && pendingDolls.some(job => !Registry.isFriendly(job.owner, f))))) {
         pendingDolls.length = 0;
         return;
       }
@@ -102,7 +102,7 @@
 
   Registry.registerSkill({
     id: 'cursedDoll',
-    name: 'Búp Bê Nguyền Rủa (×2 Dame · Rối)',
+    name: 'Búp Bê Nguyền Rủa',
     cat: 'advanced',
     mp: 26,
     cd: 16.0,

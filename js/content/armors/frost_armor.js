@@ -10,7 +10,7 @@
 
   Registry.registerArmor({
     id: 'frostArmor',
-    name: 'Giáp Băng Giá (Tê Cóng)',
+    name: 'Giáp Băng Giá',
     parts: PART_KEYS,
     dur: 14,
     dmgRed: 0.35,
@@ -33,6 +33,7 @@
       }
       if (fighter.dead) return;
       const cnt = countFrost(fighter);
+      if (cnt && !fighter.voidDead && fighter.pixelTimer <= 0 && Math.random() < 1 - Math.exp(-8 * dt)) spawnParts(fighter.chest.x + rand(-18, 18), fighter.chest.y + rand(-22, 22), '#cffafe', 1, 1.5, 16, 2.2);
       if (cnt >= 3) {
         fighter.burnTimer = 0;
         for (const h of hazards) {
@@ -62,7 +63,6 @@
     },
     onDrawFighter(ctx, f) {
       if (f.voidDead || !countFrost(f)) return;
-      if (!f.dead && Math.random() < 0.14) spawnParts(f.chest.x + rand(-18, 18), f.chest.y + rand(-22, 22), '#cffafe', 1, 1.5, 16, 2.2);
     },
   });
 })();

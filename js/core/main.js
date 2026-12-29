@@ -20,7 +20,7 @@ function getSavedPresets() {
 }
 
 function saveLastConfigs() {
-  if (typeof TowerMode !== 'undefined' && TowerMode.active && TowerMode.inTowerFight) return;
+  if (ModeManager.shouldSkipSaveConfigs()) return;
   try {
     localStorage.setItem(LS_CONFIGS_KEY, JSON.stringify(fighterConfigs));
     localStorage.setItem(LS_MATCH_KEY, JSON.stringify(matchConfig));
@@ -58,6 +58,7 @@ let recTimerId = null;
 
 function updateToggleBtn(id, on, onTxt = 'BẬT', offTxt = 'TẮT') {
   const el = $(id);
+  if (!el) return;
   el.classList.toggle('active', on);
   const b = el.querySelector('b');
   if (b) b.textContent = on ? onTxt : offTxt;
@@ -106,9 +107,7 @@ $('selMap').onchange = e => { matchConfig.mapId = e.target.value; saveLastConfig
 $('chkDrops').onchange = e => { matchConfig.dropWeapons = e.target.checked; saveLastConfigs(); };
 $('chkAutoRematch').onchange = e => { matchConfig.autoRematch = e.target.checked; saveLastConfigs(); };
 $('btnStart').onclick = () => {
-  if (typeof TowerMode !== 'undefined' && TowerMode.active) {
-    TowerMode.launchFloor();
-  } else {
+  if (!ModeManager.onMenuStartButton()) {
     menuOverlay.classList.add('hidden');
     startMatch();
   }
@@ -123,12 +122,18 @@ $('rngSoft').oninput = e => {
 };
 $('btnSettings').onclick = e => { e.stopPropagation(); settingsPopover.classList.toggle('hidden'); };
 document.addEventListener('pointerdown', e => {
+  if (soundOn || musicTrackIdx > 0) ensureAudio();
   if (!settingsPopover.classList.contains('hidden') && !settingsPopover.contains(e.target) && e.target !== $('btnSettings') && !$('btnStartSettings')?.contains(e.target)) {
     settingsPopover.classList.add('hidden');
   }
 });
+document.addEventListener('keydown', () => {
+  if (soundOn || musicTrackIdx > 0) ensureAudio();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && (soundOn || musicTrackIdx > 0)) ensureAudio();
+});
 
-$('btnPopups').onclick = () => { showPopups = !showPopups; updateToggleBtn('btnPopups', showPopups); };
 $('btnDmg').onclick = () => { showDamage = !showDamage; updateToggleBtn('btnDmg', showDamage); };
 $('btnChaos').onclick = () => { chaosMode = !chaosMode; updateToggleBtn('btnChaos', chaosMode, 'Hỗn loạn', 'Vừa'); };
 $('btnLowG').onclick = () => { lowGravity = !lowGravity; updateToggleBtn('btnLowG', lowGravity); };
@@ -562,6 +567,7 @@ function renderMenu() {
 }
 
 function startMatch() {
+  ModeManager.onBeforeLaunchMatch();
   saveLastConfigs();
   buildMap(matchConfig.mapId);
   if (typeof invalidateArenaCache === 'function') invalidateArenaCache();
@@ -610,25 +616,25 @@ function toWorld(cx, cy) {
   const r = canvas.getBoundingClientRect();
   return { x: ((cx - r.left - viewOffX) / viewScale - W / 2) / camZoom + camX, y: ((cy - r.top - viewOffY) / viewScale - H / 2) / camZoom + camY };
 }
-canvas.addEventListener('contextmenu', e => { if (typeof TabsMode !== 'undefined' && TabsMode.active) e.preventDefault(); });
+canvas.addEventListener('contextmenu', e => { ModeManager.call('onContextMenu', e); });
 canvas.addEventListener('pointerdown', e => {
   if (soundOn) ensureAudio();
   const p = toWorld(e.clientX, e.clientY); pointerX = p.x; pointerY = p.y;
-  if (typeof TabsMode !== 'undefined' && TabsMode.active && TabsMode.onPointerDown(e, p)) return;
-  if (typeof TowerMode !== 'undefined' && TowerMode.active && TowerMode.inTowerFight) return;
+  if (ModeManager.onPointerDown(e, p)) return;
+  if (ModeManager.shouldLockDragNode()) return;
   let b = null, bd = 55; for (const f of fighters) for (const n of f.nodes) { const d = dist(p.x, p.y, n.x, n.y); if (d < bd) { bd = d; b = n; } }
   dragNode = b;
 });
 window.addEventListener('pointermove', e => {
   const p = toWorld(e.clientX, e.clientY); pointerX = p.x; pointerY = p.y;
-  if (typeof TabsMode !== 'undefined' && TabsMode.active) TabsMode.onPointerMove(e, p);
+  ModeManager.onPointerMove(e, p);
 });
-window.addEventListener('pointerup', () => {
+window.addEventListener('pointerup', e => {
   dragNode = null;
-  if (typeof TabsMode !== 'undefined' && TabsMode.active) TabsMode.onPointerUp();
+  ModeManager.onPointerUp(e);
 });
 canvas.addEventListener('wheel', e => {
-  if (typeof TabsMode !== 'undefined' && TabsMode.active) TabsMode.onWheel(e);
+  ModeManager.onWheel(e);
 }, { passive: false });
 
 let curDpr = 1;
@@ -643,7 +649,7 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 loadLastConfigs();
-TowerMode.init();
+ModeManager.get('tower').init();
 renderMenu();
 startMatch();
 
@@ -655,9 +661,8 @@ function tick(ts) {
   if (!lastTs) lastTs = ts;
   const rawDt = Math.min(0.05, (ts - lastTs) / 1000); lastTs = ts;
   if (!paused && menuOverlay.classList.contains('hidden')) {
-    if (typeof TabsMode !== 'undefined' && TabsMode.active && TabsMode.phase === 'placement') {
-      TabsMode.updateCamera(rawDt);
-      simTime += rawDt;
+    if (ModeManager.onUpdateTick(rawDt)) {
+      // Mode handles this frame.
     } else if (hitstop > 0) { hitstop -= rawDt; shake *= 0.94; }
     else {
       const es = focusCam ? 0.48 : (koTimer > 1.6 ? 0.32 : simSpeed);
@@ -900,9 +905,7 @@ if (focusCam.type === 'evilAbyss') {
           else {
             koTimer -= FDT / Math.max(0.32, es);
             if (koTimer <= 0) {
-              if (typeof TabsMode !== 'undefined' && TabsMode.active) TabsMode.onMatchEnded();
-              else if (typeof TowerMode !== 'undefined' && TowerMode.active && TowerMode.inTowerFight) TowerMode.onMatchEnded();
-              else if (matchConfig.autoRematch) startMatch();
+              if (!ModeManager.onMatchEnded() && matchConfig.autoRematch) startMatch();
             }
           }
         }
@@ -911,9 +914,9 @@ if (focusCam.type === 'evilAbyss') {
   }
 
   let tx = W / 2, ty = H / 2, tz = 1;
-  if (typeof TabsMode !== 'undefined' && TabsMode.active) {
-    TabsMode.updateCamera(rawDt);
-    tx = TabsMode.camX; ty = TabsMode.camY; tz = TabsMode.camZoom;
+  const modeCamera = ModeManager.onGetCamera(rawDt);
+  if (modeCamera) {
+    tx = modeCamera.x; ty = modeCamera.y; tz = modeCamera.zoom;
   } else if (focusCam && focusCam.type !== 'isekai') {
     const p = 1 - focusCam.timer / focusCam.maxTimer;
     if (focusCam.type === 'dragonCall' && p >= 0.42) { tx = W / 2; ty = H * 0.28; tz = 1.25; }
@@ -994,17 +997,11 @@ if (focusCam.type === 'evilAbyss') {
 
   ctx.save(); ctx.translate(viewOffX + sx * viewScale, viewOffY + sy * viewScale); ctx.scale(viewScale, viewScale);
   ctx.save(); ctx.beginPath(); ctx.rect(screenRatio > baseRatio ? -extraW : 0, 0, screenRatio > baseRatio ? drawW : W, H); ctx.clip(); ctx.translate(W / 2, H / 2); ctx.scale(camZoom, camZoom); ctx.translate(-camX, -camY);
-  if (typeof TabsMode !== 'undefined' && TabsMode.active) {
-    TabsMode.drawBackdrop25D(ctx);
-    TabsMode.drawShadows(ctx);
-    TabsMode.drawPlacementOverlay(ctx);
-    drawWorldFX();
-    for (const f of TabsMode.getSortedFighters(fighters)) {
-      const z = (f.pluginData && f.pluginData._zOff) || 0;
-      ctx.save(); ctx.translate(0, z * 0.4); f.draw(ctx); ctx.restore();
-    }
-  } else {
-    drawArena(); drawWorldFX(); for (const f of fighters) f.draw(ctx);
+  if (!ModeManager.onDrawBackdrop(ctx)) drawArena();
+  ModeManager.onDrawWorldOverlay(ctx);
+  drawWorldFX();
+  for (const f of ModeManager.onSortFighters(fighters)) {
+    if (!ModeManager.onDrawFighterWrapper(ctx, f)) f.draw(ctx);
   }
   if (dragNode) { ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(dragNode.x, dragNode.y); ctx.lineTo(pointerX, pointerY); ctx.stroke(); ctx.setLineDash([]); }
   ctx.restore();
@@ -1013,8 +1010,7 @@ if (focusCam.type === 'evilAbyss') {
   if (timeStopTimer > 0) { ctx.fillStyle = 'rgba(88,28,135,.22)'; ctx.fillRect(ovX, 0, ovW, H); }
   drawCutsceneOverlay();
   if (!focusCam) {
-    if (typeof TabsMode !== 'undefined' && TabsMode.active) TabsMode.drawHUD(ctx);
-    else drawTopHUD();
+    if (!ModeManager.onDrawHUD(ctx)) drawTopHUD();
   }
   if (flashAlpha > 0.01) { ctx.fillStyle = `rgba(255,255,255,${flashAlpha})`; ctx.fillRect(ovX, 0, ovW, H); }
   ctx.restore();
@@ -1045,7 +1041,7 @@ requestAnimationFrame(tick);
  }
 
  function showBar() {
-   if (typeof TabsMode !== 'undefined' && TabsMode.active) return;
+   if (ModeManager.shouldHideToolbar()) return;
    bar.classList.add('visible');
    bar.inert = false;
    if (toggleBtn) {
@@ -1096,8 +1092,8 @@ requestAnimationFrame(tick);
   const startOv = $('startOverlay');
   if (!startOv) return;
   const syncStartUI = () => {
-    if ($('lblStartTower') && typeof TowerMode !== 'undefined') {
-      $('lblStartTower').textContent = 'Tầng ' + TowerMode.currentFloor + '/100 (Mở: ' + TowerMode.maxUnlocked + ')';
+    if ($('lblStartTower')) {
+      $('lblStartTower').textContent = 'Tầng ' + ModeManager.get('tower').currentFloor + '/100 (Mở: ' + ModeManager.get('tower').maxUnlocked + ')';
     }
     if ($('btnStartMute')) $('btnStartMute').textContent = soundOn ? '🔊' : '🔇';
     if ($('btnStartMusic')) $('btnStartMusic').classList.toggle('active', musicTrackIdx > 0);
@@ -1107,17 +1103,14 @@ requestAnimationFrame(tick);
     startOv.classList.add('hidden');
   };
   const leaveTower = () => {
-    TowerMode.inTowerFight = false;
-    TowerMode.active = false;
-    TowerMode.restoreDevConfigs();
+    ModeManager.exit();
   };
   syncStartUI();
   window.syncStartUI = syncStartUI;
-  if ($('btnStartTabs')) $('btnStartTabs').onclick = () => TabsMode.open();
+  if ($('btnStartTabs')) $('btnStartTabs').onclick = () => ModeManager.enter('tabs');
   $('btnStartTower').onclick = () => {
     leaveStart();
-    TowerMode.active = true;
-    TowerMode.prepareFloor(TowerMode.currentFloor);
+    ModeManager.enter('tower');
     renderMenu();
     menuOverlay.classList.remove('hidden');
   };

@@ -45,7 +45,7 @@
 
   Registry.registerSkill({
     id: 'silverBullet',
-    name: 'Đạn Bạc (Súng · Tê Liệt Ma Sói)',
+    name: 'Đạn Bạc',
     cat: 'advanced',
     group: 'tech',
     mp: 0,

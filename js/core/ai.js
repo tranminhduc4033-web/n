@@ -5,6 +5,11 @@
 // ==========================================================
 
 Fighter.prototype.pickTarget = function(all) {
+  const remember = target => {
+    this._cachedTarget = target || null;
+    if (target && Number.isFinite(target.id)) this.targetId = target.id;
+    return target || null;
+  };
   const alive = all.filter(f => f !== this && !f.dead && !Registry.isFriendly(this, f));
   const allEnemyPets = [
     ...dragons.filter(d => !d.dead && d.owner !== this && !Registry.isFriendly(this, d.owner)).map(dr => ({
@@ -22,14 +27,14 @@ Fighter.prototype.pickTarget = function(all) {
       totalMaxHp: () => p.maxHp, hp: p.hp,
     })),
   ];
-  if (!alive.length && !allEnemyPets.length) return null;
-  if (!alive.length && allEnemyPets.length) return allEnemyPets[0];
+  if (!alive.length && !allEnemyPets.length) return remember(null);
+  if (!alive.length && allEnemyPets.length) return remember(allEnemyPets[0]);
 
   if (allEnemyPets.length) {
     const nearPet = [...allEnemyPets].sort((a, b) => dist(this.hip.x, this.hip.y, a.hip.x, a.hip.y) - dist(this.hip.x, this.hip.y, b.hip.x, b.hip.y))[0];
     const nearF = [...alive].sort((a, b) => dist(this.hip.x, this.hip.y, a.hip.x, a.hip.y) - dist(this.hip.x, this.hip.y, b.hip.x, b.hip.y))[0];
     if (dist(this.hip.x, this.hip.y, nearPet.hip.x, nearPet.hip.y) < Math.min(130, dist(this.hip.x, this.hip.y, nearF.hip.x, nearF.hip.y) * 0.55)) {
-      return nearPet;
+      return remember(nearPet);
     }
   }
 
@@ -37,14 +42,14 @@ Fighter.prototype.pickTarget = function(all) {
     const bleeding = alive.filter(f => f.bleedTimer > 0);
     if (bleeding.length) {
       bleeding.sort((a, b) => dist(this.hip.x, this.hip.y, a.hip.x, a.hip.y) - dist(this.hip.x, this.hip.y, b.hip.x, b.hip.y));
-      this.targetId = bleeding[0].id; return bleeding[0];
+      return remember(bleeding[0]);
     }
   }
   if (this.personality === 'sly' && alive.length > 1) {
     const sorted = [...alive].sort((a, b) => (a.hp / Math.max(1, a.totalMaxHp())) - (b.hp / Math.max(1, b.totalMaxHp())));
-    this.targetId = sorted[0].id; return sorted[0];
+    return remember(sorted[0]);
   }
-  if (alive.length === 1) { this.targetId = alive[0].id; return alive[0]; }
+  if (alive.length === 1) return remember(alive[0]);
   let cur = alive.find(f => f.id === this.targetId);
   if (!cur || this.targetSwitchTimer <= 0) {
     this.targetSwitchTimer = rand(2.4, 5.2);
@@ -53,7 +58,7 @@ Fighter.prototype.pickTarget = function(all) {
     for (let i = 0; i < alive.length; i++) { r -= ws[i]; if (r <= 0) { cur = alive[i]; break; } }
     cur = cur || alive[0]; this.targetId = cur.id;
   }
-  return cur;
+  return remember(cur);
 };
 
 Fighter.prototype.isAttackActive = function() {
@@ -130,7 +135,7 @@ Fighter.prototype.updateBloodGodAI = function(all, dt) {
       this.bloodSiphonTick = 0.25;
       let gotAny = false;
       for (const o of all) {
-        if (o === this || !o.dead || o.corpseDrained || o.corpseEaten || o.godWaiting || o.trueGodWaiting || o.evilWaiting || o.bloodGodWaiting || o.portalGodWaiting) continue;
+        if (o === this || !o.dead || o.voidDead || o.corpseDrained || o.corpseEaten || o.godWaiting || o.trueGodWaiting || o.evilWaiting || o.bloodGodWaiting || o.portalGodWaiting || Registry.isWaitingRevive(o)) continue;
         const drain = Math.max(20, o.totalMaxHp());
         this.blackBlood += drain * 1.5; o.corpseDrained = true; gotAny = true;
         spawnParts(o.chest.x, o.chest.y, '#991b1b', 16, 8, 26, 4);
@@ -212,7 +217,8 @@ Fighter.prototype.updateBloodGodAI = function(all, dt) {
       } else {
         let drainedTotal = 0;
     for (const o of all) {
-      if (o.corpseEaten || o.voidDead) continue;
+      if (o === this || o.corpseEaten || o.voidDead || (o.dead && o.corpseDrained)) continue;
+      if (o.dead && (o.godWaiting || o.trueGodWaiting || o.evilWaiting || o.bloodGodWaiting || o.portalGodWaiting || Registry.isWaitingRevive(o))) continue;
       const amt = o.dead ? Math.max(25, o.totalMaxHp() * 0.25) : Math.max(1, o.hp * 0.25);
       if (!o.dead) {
         const maxTot = Math.max(1, o.totalMaxHp());
@@ -223,6 +229,7 @@ Fighter.prototype.updateBloodGodAI = function(all, dt) {
         if (o !== this && o.matchStats) o.matchStats.dmgTaken += amt;
       }
       drainedTotal += amt;
+      if (o.dead) o.corpseDrained = true;
       spawnParts(o.chest.x, o.chest.y, '#dc2626', 8, 6, 18, 3.5);
     }
     for (const dr of dragons) {
@@ -266,7 +273,7 @@ Fighter.prototype.updateBloodGodAI = function(all, dt) {
 
   if (this.state === 'RUN' && !isGravityRoom) {
     const dx = opp.hip.x - this.hip.x;
-    if (Math.abs(dx) > 130) this.commitMode = 'RUSH';
+    if (Math.abs(dx) > 130 || this.getWeapon().type !== 'ranged') this.commitMode = 'RUSH';
     else if (Math.abs(dx) < 65) this.commitMode = 'RETREAT';
     if (opp.hip.y < this.hip.y - 100 && this.isGrounded() && this.jumpCooldown <= 0) {
       this.jump(Math.sign(dx) * 8, -14);
@@ -538,15 +545,16 @@ Fighter.prototype.tryTriggerDragonCall = function() {
  
 Fighter.prototype.trySmartAIActions = function(opp, all, d, absDx, dy, grounded, nw) {
   if (!opp || this.dead || this.stun > 0 || this.absoluteStunTimer > 0) return false;
-  if (this.personality !== 'reckless' && this.state === 'RUN') {
+  if (this.personality !== 'reckless' && this.state === 'RUN' && this.defenseReactionCd <= 0) {
     const threat = projectiles.find(p => p.owner !== this && dist(p.x, p.y, this.chest.x, this.chest.y) < 175 && Math.hypot(p.vx, p.vy) > 6 && ((this.chest.x - p.x) * p.vx + (this.chest.y - p.y) * p.vy) > 0);
     if (threat) {
       const dodgeProb = (this.personality === 'timid' || this.style === 'drunken' || this.style === 'ninjutsu') ? 0.34 : (this.personality === 'cautious' ? 0.24 : 0.14);
       if (Math.random() < (this.stat('dodgeRate') / 100) * dodgeProb + (this.style === 'drunken' ? 0.08 : 0)) {
         if (this.getWeapon().blockBonus && this.posture > 25 && Math.random() < 0.5) {
-          this.state = 'BLOCK'; this.stateTimer = 0.35; this.guardActiveTime = 0; return true;
+          this.state = 'BLOCK'; this.stateTimer = 0.35; this.guardActiveTime = 0; this.defenseReactionCd = 0.65; return true;
         }
         this.state = 'DODGE'; this.stateTimer = 0.26;
+        this.defenseReactionCd = 0.65;
         this.dodgeDir = threat.vx >= 0 ? 1 : -1;
         for (const n of this.nodes) addV(n, this.dodgeDir * 8.5, grounded ? -6.5 : -2.5);
         return true;
@@ -564,8 +572,8 @@ Fighter.prototype.trySmartAIActions = function(opp, all, d, absDx, dy, grounded,
     this.jump(this.facing * 9.5, -12.5);
     return true;
   }
-  if (this.wetTimer > 0 && opp.state === 'ATTACK' && d < 165 * this.scale && this.posture > 30 && this.personality !== 'reckless' && Math.random() < 0.22) {
-    this.state = 'BLOCK'; this.stateTimer = 0.38; this.guardActiveTime = 0; return true;
+  if (this.wetTimer > 0 && this.defenseReactionCd <= 0 && opp.state === 'ATTACK' && d < 165 * this.scale && this.posture > 30 && this.personality !== 'reckless' && Math.random() < 0.22) {
+    this.state = 'BLOCK'; this.stateTimer = 0.38; this.guardActiveTime = 0; this.defenseReactionCd = 0.65; return true;
   }
   return false;
 };
@@ -594,8 +602,10 @@ Fighter.prototype.updateAI = function(all, dt) {
     this.divineBowAimTimer = 0; this.divineBowAimTarget = null;
     if (this.inCocoon) { this.inCocoon.life = 0; this.inCocoon = null; }
     this.state = 'RUN'; this.stateTimer = 0; this.cooldown = 0.2;
+    this.defenseReactionCd = 0; this.vaultCd = 0; this.slideCd = 0;
+    this.landSquatTimer = 0; this.getupTimer = 0; this._wasStunned = false;
     if (koTimer > 0) {
-      const othersAlive = all.some(o => o !== this && !o.dead) || dragons.some(d => !d.dead && d.owner !== this);
+      const othersAlive = all.some(o => o !== this && !o.dead && !Registry.isFriendly(this, o)) || dragons.some(d => !d.dead && d.owner !== this && !Registry.isFriendly(this, d.owner)) || Registry.getActivePets().some(p => !p.dead && p.owner !== this && !Registry.isFriendly(this, p.owner));
       if (othersAlive) { koTimer = 0; winnerText = ''; }
       else { winnerText = `${this.name.toUpperCase()} THẮNG!`; winnerColor = this.color; }
     }
@@ -688,6 +698,17 @@ if ((koTimer <= 0 && !winnerText) || this.dead) {
   this.hurtFlash = Math.max(0, this.hurtFlash - dt * 4);
   this.defyCd = Math.max(0, this.defyCd - dt);
   this.defyParryTimer = Math.max(0, this.defyParryTimer - dt);
+  this.defenseReactionCd = Math.max(0, (this.defenseReactionCd || 0) - dt);
+  this.vaultCd = Math.max(0, (this.vaultCd || 0) - dt);
+  this.slideCd = Math.max(0, (this.slideCd || 0) - dt);
+  this.landSquatTimer = Math.max(0, (this.landSquatTimer || 0) - dt);
+  this.getupTimer = Math.max(0, (this.getupTimer || 0) - dt);
+  if (this.stun > 0) this._wasStunned = true;
+  else if (this._wasStunned) {
+    this._wasStunned = false;
+    this.getupTimer = 0.38;
+    if (this.isGrounded()) for (const n of this.nodes) addV(n, -this.facing * 1.5, -3.2);
+  }
   this.absoluteStunTimer = Math.max(0, this.absoluteStunTimer - dt);
   if (this.absoluteStunTimer > 0) { this.stun = Math.max(this.stun, 0.2); return; }
   this.wetTimer = Math.max(0, this.wetTimer - dt);
@@ -745,6 +766,7 @@ if ((koTimer <= 0 && !winnerText) || this.dead) {
   this.throwCd = Math.max(0, this.throwCd - dt);
   this.wallSplatCd = Math.max(0, this.wallSplatCd - dt);
   this.techRollCd = Math.max(0, this.techRollCd - dt);
+  this.aiEvasiveCd = Math.max(0, this.aiEvasiveCd - dt);
   this.hazardCd = Math.max(0, this.hazardCd - dt);
   this.lavaCd = Math.max(0, this.lavaCd - dt);
   this.excaliburCd = Math.max(0, this.excaliburCd - dt);
@@ -922,26 +944,7 @@ if ((koTimer <= 0 && !winnerText) || this.dead) {
   return;
 }
 
-  // 11b. v13: Thần Nhập Xác sau khi thoát xác (Vạn Kiếm mini 3 cái + sét nhỏ)
-  if (this.godExited && !this.dead && this.absoluteStunTimer <= 0) {
-    this.godMiniRainCd -= dt; this.godMiniStrikeCd -= dt;
-    const ensM = all.filter(o => o !== this && !o.dead && !Registry.isFriendly(this, o));
-    if (this.godMiniRainCd <= 0 && ensM.length) {
-      this.godMiniRainCd = 3.2;
-      const kinds = ['sword', 'spear', 'scythe', 'shuriken', 'hammer'];
-      for (let k = 0; k < 3; k++) {
-        const tgt = ensM[k % ensM.length];
-        projectiles.push({ kind: 'godWeapon', sub: kinds[Math.floor(Math.random() * kinds.length)], x: clamp(tgt.hip.x + rand(-80, 80), WALL_L + 40, WALL_R - 40), y: CEIL - rand(10, 120), vx: rand(-2, 2), vy: rand(14, 20), owner: this, life: 2.2, color: '#fef08a', r: 12, dmg: this.stat('damage') * 0.85, rot: Math.PI / 2 });
-      }
-    }
-    if (this.godMiniStrikeCd <= 0 && ensM.length) {
-      this.godMiniStrikeCd = 2.5;
-      const tgt = ensM[Math.floor(Math.random() * ensM.length)];
-      lightnings.push({ x: tgt.hip.x, life: 0.34, owner: this });
-      playSFX('lightning');
-      dealDamage(this, tgt, this.stat('damage') * 0.9, tgt.chest.x, tgt.chest.y, rand(-4, 4), -4, false, 'hit', 'TIỂU THẦN PHẠT!', 'torso', false);
-    }
-  }
+  if (this.animeActive && !this.dead && Math.random() < 1 - Math.exp(-28 * dt)) spawnParts(this.hip.x + rand(-24, 24) * this.scale, this.hip.y + rand(-30, 30) * this.scale, '#fde047', 1, 3.2, 18, 2.8);
 
   // 11c. v13: Chân Thần (True God) AI
   if (this.trueGodActive) {
@@ -1508,8 +1511,9 @@ if ((koTimer <= 0 && !winnerText) || this.dead) {
 
   if (this.stun > 0) {
     this.stun = Math.max(0, this.stun - dt);
-    if (!this.werewolfActive && this.stun < 0.18 && this.isGrounded() && this.techRollCd <= 0 && Math.random() < 0.08) {
-      this.techRollCd = 1.6; this.stun = 0; this.state = 'DODGE'; this.stateTimer = 0.3;
+    if (!this.werewolfActive && this.stun > 0 && this.stun < 0.14 && this.hurtFlash <= 0.2
+      && this.isGrounded() && this.techRollCd <= 0 && this.aiEvasiveCd <= 0 && Math.random() < 0.015) {
+      this.techRollCd = 4.0; this.aiEvasiveCd = 3.0; this.stun = 0; this.state = 'DODGE'; this.stateTimer = 0.3; this.defenseReactionCd = 0.65;
       this.dodgeDir = Math.random() < 0.5 ? 1 : -1;
       for (const n of this.nodes) addV(n, this.dodgeDir * 9, -5.5);
       spawnParts(this.hip.x, this.hip.y + 28 * this.scale, '#cbd5e1', 6, 4, 16, 3.5);
@@ -1522,9 +1526,10 @@ if ((koTimer <= 0 && !winnerText) || this.dead) {
   // Xóa Sổ
   if (!this.werewolfActive && this.isSkillReady('erase') && projectiles.some(p => p.owner !== this && dist(p.x, p.y, this.chest.x, this.chest.y) < 220)) {
     this.useSkillCost('erase'); let cnt = 0;
-    for (let i = projectiles.length - 1; i >= 0; i--) { const p = projectiles[i]; if (p.owner !== this && dist(p.x, p.y, this.chest.x, this.chest.y) < 310) { spawnParts(p.x, p.y, '#e2e8f0', 5, 4, 14, 2.5); projectiles.splice(i, 1); cnt++; } }
-    for (let i = nets.length - 1; i >= 0; i--) if (nets[i].owner !== this) { nets.splice(i, 1); cnt++; }
-    for (let i = droppedWeapons.length - 1; i >= 0; i--) if (!droppedWeapons[i].grounded && dist(droppedWeapons[i].x, droppedWeapons[i].y, this.chest.x, this.chest.y) < 240) { droppedWeapons.splice(i, 1); cnt++; }
+    for (let i = projectiles.length - 1; i >= 0; i--) { const p = projectiles[i]; if (p.owner !== this && dist(p.x, p.y, this.chest.x, this.chest.y) < 310) { VFX.skill('erase', { x: p.x, y: p.y, scale: this.scale }); spawnParts(p.x, p.y, '#e2e8f0', 5, 4, 14, 2.5); projectiles.splice(i, 1); cnt++; } }
+    for (let i = nets.length - 1; i >= 0; i--) if (nets[i].owner !== this) { VFX.skill('erase', { x: nets[i].x, y: nets[i].y, scale: this.scale }); nets.splice(i, 1); cnt++; }
+    for (let i = droppedWeapons.length - 1; i >= 0; i--) if (!droppedWeapons[i].grounded && dist(droppedWeapons[i].x, droppedWeapons[i].y, this.chest.x, this.chest.y) < 240) { VFX.skill('erase', { x: droppedWeapons[i].x, y: droppedWeapons[i].y, scale: this.scale }); droppedWeapons.splice(i, 1); cnt++; }
+    VFX.skill('erase', { x: this.rHand.x, y: this.rHand.y, scale: this.scale });
     spawnRing(this.rHand.x, this.rHand.y, '#ffffff', 165, 6);
     spawnPopup(this.head.x, this.head.y - 28, `XÓA SỔ (${cnt})!`, '#f8fafc', 16);
     playSFX('timestop'); return;
@@ -1584,7 +1589,11 @@ if ((koTimer <= 0 && !winnerText) || this.dead) {
       return;
     } else if (this.spiderCeilTimer <= -3.5 && Math.random() < 0.025) {
       this.spiderCeilMode = true; this.spiderCeilTimer = rand(3.5, 5.5);
-      for (const n of this.nodes) addV(n, 0, -16); playSFX('web');
+      for (const n of this.nodes) {
+        addV(n, 0, -8.5);
+        if (n.y - n.oy < -8.5) n.oy = n.y + 8.5;
+      }
+      playSFX('web');
     }
   }
 
@@ -1648,7 +1657,13 @@ if ((koTimer <= 0 && !winnerText) || this.dead) {
   if (curWep.type === 'ranged' && this.canUse('rArm') && !this.werewolfActive && !this.demonKingActive && !this.bloodGodActive && !isGodLike(this)) {
     const rMin = Math.min(curWep.range * 0.45, 240), rMax = Math.min(curWep.range * 0.80, 440);
     this.commitMode = d < rMin ? 'RETREAT' : (d > rMax ? 'RUSH' : 'HOLD');
-    if (d < 85 && nw !== 0 && grounded && this.jumpCooldown <= 0) this.jump(-nw * 10, -14);
+    if (d < 145 && nw !== 0 && grounded && this.jumpCooldown <= 0) {
+      const nearLeftWall = this.hip.x - WALL_L < 76 * this.scale;
+      const nearRightWall = WALL_R - this.hip.x < 76 * this.scale;
+      const centerDir = nearLeftWall ? 1 : (nearRightWall ? -1 : -nw);
+      const vaultingTowardEnemy = (nearLeftWall || nearRightWall) && nw === centerDir;
+      this.jump(centerDir * 12, vaultingTowardEnemy ? -18 : -15);
+    }
   } else {
     this.commitTimer -= dt;
     if (this.commitTimer <= 0) {
@@ -1656,8 +1671,7 @@ if ((koTimer <= 0 && !winnerText) || this.dead) {
       const ps = this.personality;
       if (this.werewolfActive || ps === 'tough' || ps === 'reckless' || ps === 'hothead') this.commitMode = 'RUSH';
       else if (ps === 'timid' && this.hp < this.totalMaxHp() * 0.5) this.commitMode = 'RETREAT';
-      else if (ps === 'strong') this.commitMode = Math.random() < 0.05 ? 'RETREAT' : 'RUSH';
-      else this.commitMode = Math.random() < 0.16 ? 'RETREAT' : 'RUSH';
+      else this.commitMode = 'RUSH';
     }
   }
 
@@ -1670,16 +1684,23 @@ if ((koTimer <= 0 && !winnerText) || this.dead) {
   }
 
   // Nhặt vũ khí
+  this._pickupTarget = null;
   if (!this.werewolfActive && this.weaponId === 'none' && matchConfig.dropWeapons && droppedWeapons.length > 0 && this.canUse('rArm') && Registry.canPickupWeapon(this)) {
-    for (let i = droppedWeapons.length - 1; i >= 0; i--) {
-      const dw = droppedWeapons[i];
-      if (dw.pickupCd <= 0 && dist(this.hip.x, this.hip.y, dw.x, dw.y) < (this.personality === 'sly' ? 68 : 44) * this.scale) {
-        this.weaponId = dw.id;
-        if (dw.id === 'divineShield') this.divineShieldActive = true;
-        droppedWeapons.splice(i, 1);
-        spawnPopup(this.head.x, this.head.y - 16, `NHẶT ${WMAP[this.weaponId].name.toUpperCase()}`, '#fef08a', 11);
-        break;
-      }
+    let nearest = null, nearestDistance = 220;
+    for (const dw of droppedWeapons) {
+      const dWeapon = dist(this.hip.x, this.hip.y, dw.x, dw.y);
+      if (dw.pickupCd <= 0 && dWeapon < nearestDistance) { nearest = dw; nearestDistance = dWeapon; }
+    }
+    this._pickupTarget = nearest;
+    if (nearest && nearestDistance >= (this.personality === 'sly' ? 68 : 44) * this.scale) {
+      this.commitMode = 'RUSH';
+      this.facing = nearest.x >= this.hip.x ? 1 : -1;
+    } else if (nearest) {
+      this.weaponId = nearest.id;
+      if (nearest.id === 'divineShield') this.divineShieldActive = true;
+      droppedWeapons.splice(droppedWeapons.indexOf(nearest), 1);
+      this._pickupTarget = null;
+      spawnPopup(this.head.x, this.head.y - 16, `NHẶT ${WMAP[this.weaponId].name.toUpperCase()}`, '#fef08a', 11);
     }
   }
 
@@ -1691,8 +1712,24 @@ if ((koTimer <= 0 && !winnerText) || this.dead) {
     }
   }
 
-  if (this.stateTimer > 0) {
-    this.stateTimer -= dt;
+  if (this.stateTimer <= 0 && this.state === 'WALL_CLIMB') {
+    if (this.wallAmbushReady) { this.state = 'WALL_WAIT'; this.stateTimer = rand(0.32, 0.65); }
+    else this.launchFromWall(opp, false);
+    return;
+  }
+  if (this.state === 'WALL_WAIT' && (d < 290 || this.stateTimer <= 0)) { this.launchFromWall(opp, true); return; }
+  if (this.stateTimer <= 0 && ['DODGE', 'BLOCK', 'SHOELACE', 'TAUNT', 'BEAM', 'VAULT', 'SLIDE'].includes(this.state)) {
+    if (this.state === 'VAULT') {
+      this.facing = -(this.vaultDir || -this.facing);
+      this.vaultTarget = null;
+    }
+    this.state = 'RUN';
+    this.stateTimer = 0;
+    this.slipTimer = 0;
+  }
+
+  if (this.stateTimer > 0 || this.state === 'ATTACK') {
+    if (this.stateTimer > 0) this.stateTimer -= dt;
     if (this.state === 'ATTACK' && this.stateTimer <= 0) {
       const w = this.getWeapon();
       const comboChance = this.personality === 'strong' || this.personality === 'reckless' ? 0.68 : 0.5;
@@ -1710,12 +1747,34 @@ if ((koTimer <= 0 && !winnerText) || this.dead) {
       this.launchFromWall(opp, false); return;
     }
     if (this.state === 'WALL_WAIT') { if (d < 290 || this.stateTimer <= 0) this.launchFromWall(opp, true); return; }
-    if (['DODGE', 'BLOCK', 'SHOELACE', 'TAUNT', 'BEAM'].includes(this.state)) {
+    if (['DODGE', 'BLOCK', 'SHOELACE', 'TAUNT', 'BEAM', 'VAULT', 'SLIDE'].includes(this.state)) {
       if (this.state === 'BEAM' && this.beamCharge > 0 && this.stateTimer < 0.25) { this.fireBeam(opp); this.beamCharge = 0; }
-      if (this.stateTimer <= 0) this.state = 'RUN'; return;
+      if (this.stateTimer <= 0) {
+        if (this.state === 'VAULT') {
+          this.facing = -(this.vaultDir || -this.facing);
+          this.vaultTarget = null;
+        }
+        this.state = 'RUN'; this.stateTimer = 0; this.slipTimer = 0;
+      }
+      return;
     }
   }
 
+  if (this.state === 'RUN' && grounded && this.slideCd <= 0 && this.aiEvasiveCd <= 0 && d >= 42 * this.scale && d <= 112 * this.scale
+    && opp.state === 'ATTACK' && this.defenseReactionCd <= 0 && Math.random() < 0.08) {
+    this.state = 'SLIDE'; this.stateTimer = 0.32; this.slideDir = Math.sign(dx) || this.facing;
+    this.slideCd = 1.15; this.aiEvasiveCd = 3.0; this.defenseReactionCd = 0.65; return;
+  }
+  if (this.state === 'RUN' && grounded && this.vaultCd <= 0 && this.aiEvasiveCd <= 0 && d >= 42 * this.scale && d <= 135 * this.scale
+    && Math.abs(opp.chest.y - this.chest.y) < 70 * this.scale && opp.state === 'ATTACK' && Math.random() < 0.12) {
+    const dir = Math.sign(dx) || this.facing;
+    const wallClearance = dir > 0 ? WALL_R - opp.hip.x : opp.hip.x - WALL_L;
+    if (wallClearance >= 80) {
+      this.state = 'VAULT'; this.stateTimer = 0.56; this.vaultDir = dir;
+      this.vaultStartX = this.hip.x; this.vaultStartY = this.hip.y; this.vaultTarget = opp;
+      this.vaultCd = 1.35; this.aiEvasiveCd = 3.0; return;
+    }
+  }
   if (this.state !== 'RUN') return;
 
   if (this.werewolfActive) {
@@ -1734,9 +1793,9 @@ if ((koTimer <= 0 && !winnerText) || this.dead) {
   if (this.trySmartAIActions(opp, all, d, absDx, dy, grounded, nw)) return;
 
   // Phòng thủ chủ động
-  if (this.personality !== 'reckless' && opp.state === 'ATTACK' && !opp.dead && !opp.isInvisible() && d < 155 * this.scale) {
-    if (this.style === 'boxing' && Math.random() < 0.09) {
-      this.slipTimer = 0.35; this.state = 'DODGE'; this.stateTimer = 0.22; this.dodgeDir = -this.facing;
+  if (this.personality !== 'reckless' && this.defenseReactionCd <= 0 && opp.state === 'ATTACK' && !opp.dead && !opp.isInvisible() && d < 155 * this.scale) {
+    if (this.style === 'boxing' && this.aiEvasiveCd <= 0 && Math.random() < 0.09) {
+      this.slipTimer = 0.35; this.state = 'DODGE'; this.stateTimer = 0.22; this.dodgeDir = -this.facing; this.aiEvasiveCd = 3.0; this.defenseReactionCd = 0.65;
       addV(this.head, -this.facing * 7, 3); spawnPopup(this.head.x, this.head.y - 20, 'SLIP!', '#bae6fd', 12); return;
     }
     if (this.isSkillReady('shoelace') && grounded && absDx < 125 && Math.abs(dy) < 55 && Math.random() < 0.08) {
@@ -1744,10 +1803,11 @@ if ((koTimer <= 0 && !winnerText) || this.dead) {
       spawnPopup(this.head.x, this.head.y - 20, 'BUỘC DÂY...', '#fef08a', 11); return;
     }
     const blockChance = this.getWeapon().blockBonus ? 0.22 : (this.personality === 'cautious' ? 0.16 : 0.06);
-    if (Math.random() < blockChance && this.posture > 20) { this.state = 'BLOCK'; this.stateTimer = rand(0.32, 0.58); this.guardActiveTime = 0; return; }
+    if (Math.random() < blockChance && this.posture > 20) { this.state = 'BLOCK'; this.stateTimer = rand(0.32, 0.58); this.guardActiveTime = 0; this.defenseReactionCd = 0.65; return; }
     const dodgeMult = this.personality === 'timid' || this.personality === 'hyper' ? 0.14 : 0.07;
-    if (Math.random() < (this.stat('dodgeRate') / 100) * dodgeMult) {
+    if (this.aiEvasiveCd <= 0 && Math.random() < (this.stat('dodgeRate') / 100) * dodgeMult) {
       this.state = 'DODGE'; this.dodgeDir = -this.facing; this.stateTimer = 0.28;
+      this.aiEvasiveCd = 3.0; this.defenseReactionCd = 0.65;
       for (const n of this.nodes) addV(n, this.dodgeDir * 9.5, -5);
       spawnParts(this.hip.x, this.hip.y + 28 * this.scale, '#cbd5e1', 6, 4, 16, 3.5); return;
     }
@@ -1819,9 +1879,10 @@ if ((koTimer <= 0 && !winnerText) || this.dead) {
   const arVal = this.stat('attackRange');
   const extM = arVal < 0 ? clamp(1 + arVal / 42, 0.35, 1) : (1 + Math.min(1.6, arVal / 95));
   const minMelee = 44 * this.scale + (opp.scale || this.scale) * 16;
-  const meleeReach = Math.max(minMelee, (w.type === 'ranged' ? 68 : (102 * extM + w.range * 0.85)) * this.scale);
+  const meleeBase = w.id === 'none' ? 76 * extM : 74 * extM + w.range * 0.78;
+  const meleeReach = Math.max(minMelee, (w.type === 'ranged' ? 68 : meleeBase) * this.scale);
   const allowMelee = w.type !== 'ranged' || !this.canUse('rArm') || d < 72 * this.scale;
-  if (allowMelee && this.cooldown <= 0 && absDx < meleeReach && Math.abs(dy) < 95 * this.scale) {
+  if (allowMelee && this.cooldown <= 0 && absDx < meleeReach && Math.abs(opp.chest.y - this.chest.y) < 88 * this.scale) {
     if (!opp.isDragonProxy && !isGodLike(opp) && this.isSkillReady('groundPound') && opp.stun > 0.15 && opp.isGrounded() && Math.random() < 0.45) {
       this.useSkillCost('groundPound'); this.mountTarget = opp; this.mountTimer = 1.2; this.mountTick = 0.05;
       spawnPopup(opp.head.x, opp.head.y - 24, 'NGỒI ĐẤM!', '#fb7185', 14); return;
@@ -1832,10 +1893,12 @@ if ((koTimer <= 0 && !winnerText) || this.dead) {
       this.lockTimer = 0.95; this.lockTick = 0.08;
       spawnPopup(opp.head.x, opp.head.y - 24, mv === 'armlock' ? 'KHÓA TAY!' : 'KHÓA CHÂN!', '#fbbf24', 14); return;
     }
-    if (mv === 'slip') { this.state = 'DODGE'; this.stateTimer = 0.24; this.dodgeDir = -this.facing; addV(this.head, -this.facing * 8, 2); spawnPopup(this.head.x, this.head.y - 20, 'SLIP!', '#bae6fd', 12); return; }
+    if (mv === 'slip') { this.state = 'DODGE'; this.stateTimer = 0.24; this.dodgeDir = -this.facing; this.defenseReactionCd = 0.65; addV(this.head, -this.facing * 8, 2); spawnPopup(this.head.x, this.head.y - 20, 'SLIP!', '#bae6fd', 12); return; }
     if (['slap', 'headbutt', 'launchUpper'].includes(mv)) this.useSkillCost(mv);
     if (mv === 'trip' || mv === 'dropKick') this.useSkillCost('sweepDropKick');
-    this.startAttack(mv); return;
+    this.startAttack(mv);
+    this.attackAimOff = clamp((opp.chest.y - this.chest.y) / Math.max(0.5, this.scale), -34, 34);
+    return;
   }
 
   if (opp.isInvisible() && this.cooldown <= 0 && Math.random() < 0.02) { this.startAttack(this.pickStyleAttack()); return; }
@@ -1854,6 +1917,20 @@ Fighter.prototype.applyActiveRagdoll = function(all) {
   const sm = clamp(1 / clamp(softness, 0.35, 2.2), 0.45, 2.0);
   const P = this.parts, s = this.scale, hx = this.hip.x, hy = this.hip.y, f = this.facing;
   const grounded = this.isGrounded(), sy = Math.min(FLOOR, getSurf(hx, hy));
+  const targets = Array.isArray(all) ? all : fighters;
+  let target = this._cachedTarget;
+  if (!target || target.dead || (!target.isDragonProxy && !targets.includes(target))
+    || (target.isDragonProxy && (!target.dragonRef || target.dragonRef.dead))) {
+    target = this.pickTarget(targets);
+  }
+  if (target && target.isDragonProxy && target.dragonRef) {
+    const ref = target.dragonRef;
+    target.hip.x = ref.x; target.hip.y = ref.y;
+    target.chest.x = ref.x; target.chest.y = ref.y - 16;
+    target.head.x = ref.headX; target.head.y = ref.headY;
+    target.hp = ref.hp; target.dead = !!ref.dead;
+  }
+  const pickup = this._pickupTarget && droppedWeapons.includes(this._pickupTarget) ? this._pickupTarget : null;
 
   if (this.absoluteStunTimer > 0) return;
   if (koTimer <= 0 && !winnerText && Registry.runApplyRagdoll(this, all)) return;
@@ -1939,7 +2016,7 @@ Fighter.prototype.applyActiveRagdoll = function(all) {
 
   // v13: Hư Không Thần luôn bay lơ lửng tự do trên không
   if (this.portalGodActive) {
-  const oppP = all.find(o => o.id === this.targetId && !o.dead) || all.find(o => o !== this && !o.dead);
+  const oppP = target && !target.dead ? target : null;
   const cw = this.getWeapon();
   const isMelee = cw.type !== 'ranged' || !this.canUse('rArm');
   const keepDist = isMelee ? (this.cooldown <= 0 ? 58 * s : 125 * s) : 220;
@@ -1989,7 +2066,7 @@ Fighter.prototype.applyActiveRagdoll = function(all) {
   }
 
   if (this.demonKingActive) {
-    const opp = all.find(o => o.id === this.targetId && !o.dead);
+    const opp = target && !target.dead ? target : null;
     if (this.dkPhase === 'swoop' && opp) pullW(this.hip, opp.hip.x, opp.hip.y, 0.28, 0.18);
     else if (opp) pullW(this.hip, clamp(opp.hip.x - f * 170, WALL_L + 90, WALL_R - 90), CEIL + 165 + Math.sin(simTime * 4) * 18, 0.16, 0.24);
     else { this.state = 'IDLE'; pullW(this.hip, clamp(hx, WALL_L + 100, WALL_R - 100), CEIL + 190 + Math.sin(simTime * 3) * 14, 0.12, 0.24); }
@@ -2128,7 +2205,7 @@ Fighter.prototype.applyActiveRagdoll = function(all) {
     return;
   }
 
-  const opp = all.find(o => o.id === this.targetId && !o.dead);
+  const opp = target && !target.dead ? target : null;
   const bothLegsOff = !this.canUse('lLeg') && !this.canUse('rLeg');
   const oneLegOff = (this.canUse('lLeg') ? 0 : 1) + (this.canUse('rLeg') ? 0 : 1) === 1;
 
@@ -2145,8 +2222,9 @@ Fighter.prototype.applyActiveRagdoll = function(all) {
     return;
   }
 
-  if (grounded && !isGravityRoom && !this.isHovering && !this.isJetpackFlying && !(this.evilActive && this.evilLiftTimer > 0) && !['WALL_CLIMB', 'WALL_WAIT', 'ATTACK', 'DODGE', 'SHOELACE'].includes(this.state) && this.auraFarmTimer <= 0) {
-    const crouch = (this.state === 'BLOCK' ? 3 * s : 0) + (this.werewolfActive ? 5 * s : 0) + (oneLegOff ? Math.abs(Math.sin(this.phase)) * 12 * s : 0);
+  if (grounded && !isGravityRoom && !this.isHovering && !this.isJetpackFlying && !(this.evilActive && this.evilLiftTimer > 0) && !['WALL_CLIMB', 'WALL_WAIT', 'ATTACK', 'DODGE', 'SHOELACE', 'VAULT', 'SLIDE'].includes(this.state) && this.auraFarmTimer <= 0) {
+    const landingDip = (this.landSquatTimer || 0) > 0 ? Math.sin(Math.PI * 0.5 * (this.landSquatTimer / 0.16)) * 8 * s : 0;
+    const crouch = (this.state === 'BLOCK' ? 3 * s : 0) + landingDip + (this.werewolfActive ? 5 * s : 0) + (oneLegOff ? Math.abs(Math.sin(this.phase)) * 12 * s : 0);
     const standH = 55.5 * s + 3.5 / Math.max(0.5, sm);
     pullY(this.hip, sy - this.rFoot.r - standH + crouch, Math.min(0.45, 0.42 * sm), 0.34);
   }
@@ -2157,6 +2235,46 @@ Fighter.prototype.applyActiveRagdoll = function(all) {
     pullRel(this.head, this.chest, this.chest.x + f * 14 * s, this.chest.y - 6 * s, 0.2 * sm, 0.24, 0.25);
     if (this.canUse('rArm')) pullRel(this.rHand, this.chest, hx + f * 16 * s, sy - 6, 0.22 * sm, 0.24, 0.2);
     if (this.canUse('lArm')) pullRel(this.lHand, this.chest, hx + f * 8 * s, sy - 6, 0.22 * sm, 0.24, 0.2);
+    return;
+  }
+
+  if (this.state === 'SLIDE') {
+    const dir = this.slideDir || f, p = clamp(1 - this.stateTimer / 0.32, 0, 1);
+    pullW(this.hip, hx + dir * 16 * s, sy - 5 * s, 0.42, 0.24);
+    pullRel(this.chest, this.hip, hx + dir * 18 * s, hy - 16 * s, 0.36, 0.24, 0.3);
+    pullRel(this.head, this.chest, this.chest.x + dir * 10 * s, this.chest.y - 12 * s, 0.32, 0.24, 0.25);
+    pullW(this.lKnee, hx - dir * (8 - p * 3) * s, sy - 3 * s, 0.35, 0.22);
+    pullW(this.rKnee, hx + dir * 12 * s, sy - 4 * s, 0.35, 0.22);
+    pullW(this.lFoot, hx - dir * 18 * s, sy - 2 * s, 0.38, 0.22);
+    pullW(this.rFoot, hx + dir * 35 * s, sy - 2 * s, 0.42, 0.2);
+    if (this.canUse('lArm')) pullW(this.lHand, this.chest.x - dir * 10 * s, this.chest.y - 2 * s, 0.34, 0.22);
+    if (this.canUse('rArm')) pullW(this.rHand, this.chest.x + dir * 18 * s, this.chest.y + 4 * s, 0.36, 0.22);
+    addV(this.hip, dir * 2.8, 0);
+    return;
+  }
+
+  if (this.state === 'VAULT') {
+    const p = clamp(1 - this.stateTimer / 0.56, 0, 1), dir = this.vaultDir || f;
+    const foe = this.vaultTarget && !this.vaultTarget.dead ? this.vaultTarget : null;
+    const startX = this.vaultStartX === undefined ? hx : this.vaultStartX;
+    const startY = this.vaultStartY === undefined ? hy : this.vaultStartY;
+    const endX = foe ? foe.hip.x + dir * 62 * s : startX + dir * 110 * s;
+    const arc = Math.sin(Math.PI * p) * 38 * s;
+    pullW(this.hip, startX + (endX - startX) * p, startY - arc, 0.42, 0.2);
+    pullRel(this.chest, this.hip, this.hip.x + dir * 5 * s, this.hip.y - (p < 0.25 ? 23 : 29) * s, 0.4, 0.22, 0.35);
+    pullRel(this.head, this.chest, this.chest.x + dir * 4 * s, this.chest.y - 20 * s, 0.36, 0.22, 0.28);
+    if (foe && p < 0.22) {
+      pullW(this.lHand, foe.chest.x - dir * 10 * s, foe.chest.y - 2 * s, 0.42, 0.2);
+      pullW(this.rHand, foe.chest.x + dir * 10 * s, foe.chest.y - 2 * s, 0.42, 0.2);
+    } else {
+      pullRel(this.lHand, this.chest, this.chest.x - dir * 8 * s, this.chest.y + 4 * s, 0.4, 0.22, 0.2);
+      pullRel(this.rHand, this.chest, this.chest.x + dir * 8 * s, this.chest.y + 4 * s, 0.4, 0.22, 0.2);
+    }
+    const tuck = Math.sin(Math.PI * Math.min(1, p * 1.6));
+    pullRel(this.lKnee, this.hip, this.hip.x - dir * 8 * s, this.hip.y + (18 - tuck * 10) * s, 0.38, 0.22, 0.2);
+    pullRel(this.rKnee, this.hip, this.hip.x + dir * 8 * s, this.hip.y + (18 - tuck * 10) * s, 0.38, 0.22, 0.2);
+    pullRel(this.lFoot, this.hip, this.hip.x - dir * (12 + tuck * 5) * s, this.hip.y + (34 - tuck * 13) * s, 0.4, 0.22, 0.2);
+    pullRel(this.rFoot, this.hip, this.hip.x + dir * (12 + tuck * 5) * s, this.hip.y + (34 - tuck * 13) * s, 0.4, 0.22, 0.2);
     return;
   }
 
@@ -2224,7 +2342,10 @@ Fighter.prototype.applyActiveRagdoll = function(all) {
   this.links[9][2] = 28 * s * P_m('rLeg') * (isLegAtk && atkUseRF ? boneExt : 1);
 
   if (this.state === 'RUN') {
-    if (opp) {
+    if (pickup) {
+      const pickupDx = pickup.x - hx;
+      if (Math.abs(pickupDx) > 24 * s) addV(this.hip, Math.sign(pickupDx) * (grounded ? 1.8 : 0.7), 0);
+    } else if (opp) {
       if (isGravityRoom) {
         const dx = opp.hip.x - hx, dy = opp.hip.y - hy, dd = Math.hypot(dx, dy) || 1;
         if (this.commitMode !== 'HOLD' && (this.commitMode === 'RETREAT' || dd > 46 * s)) {
@@ -2241,17 +2362,33 @@ Fighter.prototype.applyActiveRagdoll = function(all) {
     }
     const mvThresh = Math.max(0.22, 0.9 * Math.min(1, s) * Math.min(1, runSp));
     const mv = Math.abs(this.hip.x - this.hip.ox) > mvThresh, p = this.phase * (mv ? 1.2 : 0.25);
+    const recovery = this.getupTimer > 0 ? clamp(1 - this.getupTimer / 0.38, 0, 1) : 1;
     const lean = this.werewolfActive ? 14 : (this.isJetpackFlying || isGravityRoom ? 12 : (mv ? 5 : 2));
-    pullRel(this.chest, this.hip, hx + f * lean * s, hy - (this.werewolfActive ? 30 : 34) * s, k * 1.3, 0.26, 0.22);
-    pullRel(this.head, this.chest, this.chest.x + f * (this.werewolfActive ? 8 : (mv ? 2 : 1)) * s, this.chest.y - 22 * s, k * 1.2, 0.25, 0.25);
+    pullRel(this.chest, this.hip, hx + f * lean * s, hy - (this.werewolfActive ? 30 : (22 + 12 * recovery)) * s, k * 1.3, 0.26, 0.22);
+    pullRel(this.head, this.chest, this.chest.x + f * (this.werewolfActive ? 8 : (mv ? 2 : 1)) * s, this.chest.y - (14 + 8 * recovery) * s, k * 1.2, 0.25, 0.25);
     const str = grounded && mv ? Math.min(22 * s, Math.abs(this.hip.x - this.hip.ox) * 3.4 + 7 * s) : 4 * s;
     const lf = grounded && mv ? 10 * s : 0;
     const footY = hy + 56 * s;
     if (this.canUse('lLeg')) pullRel(this.lFoot, this.hip, hx + Math.sin(p) * str, footY - Math.max(0, Math.cos(p)) * lf, k * 1.05, 0.24, 0.1);
     if (this.canUse('rLeg')) pullRel(this.rFoot, this.hip, hx + Math.sin(p + Math.PI) * str, footY - Math.max(0, Math.cos(p + Math.PI)) * lf, k * 1.05, 0.24, 0.1);
     const sw = Math.sin(p) * 4 * s;
-    if (lArmOk) pullRel(this.lHand, this.chest, this.chest.x + f * 20 * s + sw, this.chest.y - (this.werewolfActive ? -6 : 4) * s, k * 0.8, 0.22, 0.15);
-    if (rArmOk) pullRel(this.rHand, this.chest, this.chest.x + f * 28 * s - sw, this.chest.y + (this.werewolfActive ? 10 : 4) * s, k * 0.8, 0.22, 0.15);
+    let leftX = this.chest.x + f * 20 * s + sw, leftY = this.chest.y - (this.werewolfActive ? -6 : 4) * s;
+    let rightX = this.chest.x + f * 28 * s - sw, rightY = this.chest.y + (this.werewolfActive ? 10 : 4) * s;
+    if (this.style === 'boxing') { leftX = this.chest.x + f * 18 * s + sw; leftY = this.chest.y - 13 * s; rightX = this.chest.x + f * 15 * s - sw; rightY = this.chest.y - 16 * s; }
+    else if (this.style === 'karate') { leftX = this.chest.x + f * 29 * s + sw; leftY = this.chest.y - 4 * s; rightX = this.chest.x - f * 8 * s - sw; rightY = this.chest.y - 10 * s; }
+    else if (this.style === 'taekwondo') { leftX = this.chest.x - f * 14 * s + sw; leftY = this.chest.y - 8 * s; rightX = this.chest.x + f * 22 * s - sw; rightY = this.chest.y - 2 * s; }
+    else if (this.style === 'sumo') { leftX = this.chest.x - f * 20 * s + sw; leftY = this.chest.y + 5 * s; rightX = this.chest.x + f * 24 * s - sw; rightY = this.chest.y + 5 * s; }
+    else if (this.style === 'capoeira') { leftX = this.chest.x - f * 14 * s + sw; leftY = this.chest.y - 2 * s; rightX = this.chest.x + f * 18 * s - sw; rightY = this.chest.y - 10 * s; }
+    else if (this.style === 'jujutsu') { leftX = this.chest.x + f * 20 * s + sw; leftY = this.chest.y - 15 * s; rightX = this.chest.x + f * 10 * s - sw; rightY = this.chest.y + 2 * s; }
+    else if (this.style === 'muaythai') { leftX = this.chest.x + f * 18 * s + sw; leftY = this.chest.y - 10 * s; rightX = this.chest.x + f * 27 * s - sw; rightY = this.chest.y - 8 * s; }
+    else if (this.style === 'wingchun') { leftX = this.chest.x + f * 14 * s + sw; leftY = this.chest.y - 7 * s; rightX = this.chest.x + f * 22 * s - sw; rightY = this.chest.y - 1 * s; }
+    else if (this.style === 'drunken') { leftX = this.chest.x - f * 8 * s + sw; leftY = this.chest.y + 8 * s; rightX = this.chest.x + f * 23 * s - sw; rightY = this.chest.y - 13 * s; }
+    else if (this.style === 'wrestling') { leftX = this.chest.x + f * 24 * s + sw; leftY = this.chest.y + 2 * s; rightX = this.chest.x + f * 31 * s - sw; rightY = this.chest.y + 7 * s; }
+    else if (this.style === 'baji') { leftX = this.chest.x + f * 31 * s + sw; leftY = this.chest.y - 4 * s; rightX = this.chest.x - f * 10 * s - sw; rightY = this.chest.y - 11 * s; }
+    else if (this.style === 'ninjutsu') { leftX = this.chest.x - f * 10 * s + sw; leftY = this.chest.y - 9 * s; rightX = this.chest.x + f * 25 * s - sw; rightY = this.chest.y - 14 * s; }
+    if (recovery < 1) { leftY += (1 - recovery) * 5 * s; rightY += (1 - recovery) * 5 * s; }
+    if (lArmOk) pullRel(this.lHand, this.chest, leftX, leftY, k * 0.8, 0.22, 0.15);
+    if (rArmOk) pullRel(this.rHand, this.chest, rightX, rightY, k * 0.8, 0.22, 0.15);
   } else if (this.state === 'BLOCK') {
     pullRel(this.chest, this.hip, hx - f * 4 * s, hy - 33 * s, k * 1.25, 0.26, 0.55);
     pullRel(this.head, this.chest, this.chest.x - f * 2 * s, this.chest.y - 20 * s, k * 1.15, 0.25, 0.45);
@@ -2260,13 +2397,34 @@ Fighter.prototype.applyActiveRagdoll = function(all) {
     if (this.canUse('lLeg')) pullRel(this.lFoot, this.hip, hx - f * 15 * s, hy + 53 * s, k, 0.24, 0.35);
     if (this.canUse('rLeg')) pullRel(this.rFoot, this.hip, hx + f * 15 * s, hy + 53 * s, k, 0.24, 0.35);
   } else if (this.state === 'DODGE') {
-    if (this.slipTimer > 0) pullRel(this.head, this.chest, this.chest.x - f * 12 * s, this.chest.y - 16 * s, k * 1.4, 0.25, 0.3);
+    if (this.slipTimer > 0) {
+      pullRel(this.chest, this.hip, hx - f * 8 * s, hy - 28 * s, k * 1.3, 0.24, 0.35);
+      pullRel(this.head, this.chest, this.chest.x - f * 12 * s, this.chest.y - 16 * s, k * 1.4, 0.25, 0.3);
+      if (this.canUse('lArm')) pullRel(this.lHand, this.chest, this.chest.x - f * 5 * s, this.chest.y + 5 * s, k, 0.22, 0.2);
+      if (this.canUse('rArm')) pullRel(this.rHand, this.chest, this.chest.x + f * 7 * s, this.chest.y + 5 * s, k, 0.22, 0.2);
+    }
     else {
-      const t = 1 - this.stateTimer / 0.3, a = this.dodgeDir * t * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
-      pullRel(this.chest, this.hip, hx + sn * 30 * s, hy - c * 30 * s, k, 0.22, 0.45);
-      pullRel(this.head, this.chest, this.chest.x + sn * 20 * s, this.chest.y - c * 20 * s, k, 0.22, 0.35);
-      if (this.canUse('lLeg')) pullRel(this.lFoot, this.hip, hx - sn * 24 * s, hy + c * 24 * s, k * 0.8, 0.2, 0.3);
-      if (this.canUse('rLeg')) pullRel(this.rFoot, this.hip, hx - sn * 22 * s, hy + c * 22 * s, k * 0.8, 0.2, 0.3);
+      const t = clamp(1 - this.stateTimer / 0.3, 0, 1), a = (this.dodgeDir || 1) * t * Math.PI * 2;
+      const point = (x, y) => ({ x: hx + (x * Math.cos(a) - y * Math.sin(a)) * s, y: hy + (x * Math.sin(a) + y * Math.cos(a)) * s });
+      const chest = point(0, -25), head = point(0, -45);
+      pullW(this.chest, chest.x, chest.y, k * 1.15, 0.22);
+      pullW(this.head, head.x, head.y, k * 1.1, 0.22);
+      if (this.canUse('lArm')) {
+        const elbow = point(-9, -17), hand = point(-5, -7);
+        pullW(this.lElbow, elbow.x, elbow.y, k, 0.2); pullW(this.lHand, hand.x, hand.y, k, 0.2);
+      }
+      if (this.canUse('rArm')) {
+        const elbow = point(9, -17), hand = point(5, -7);
+        pullW(this.rElbow, elbow.x, elbow.y, k, 0.2); pullW(this.rHand, hand.x, hand.y, k, 0.2);
+      }
+      if (this.canUse('lLeg')) {
+        const knee = point(-8, 8), foot = point(-4, 17);
+        pullW(this.lKnee, knee.x, knee.y, k * 0.9, 0.2); pullW(this.lFoot, foot.x, foot.y, k * 0.9, 0.2);
+      }
+      if (this.canUse('rLeg')) {
+        const knee = point(8, 8), foot = point(4, 17);
+        pullW(this.rKnee, knee.x, knee.y, k * 0.9, 0.2); pullW(this.rFoot, foot.x, foot.y, k * 0.9, 0.2);
+      }
     }
     this.afterimageTick++; if (this.afterimageTick % 3 === 0) this.pushAfterimage(0.32);
   } else if (this.state === 'TAUNT') {
@@ -2287,10 +2445,11 @@ Fighter.prototype.applyActiveRagdoll = function(all) {
     const useRF = this.canUse('rLeg'), aF = useRF ? this.rFoot : this.lFoot, offF = useRF ? this.lFoot : this.rFoot;
 
     if (['jab', 'slap', 'chargedPunch', 'dkClaw', 'wolfClaw', 'bloodSpear', 'divinePierce'].includes(this.attackType)) {
-      const sw = t < 0.22 ? -14 * Math.min(1, extM) : (t < 0.7 ? 52 * extM : 16 * extM);
+      const heavyWindup = this.getWeapon().heavy && t < 0.24;
+      const sw = heavyWindup ? -24 * Math.min(1, extM) : (t < 0.22 ? -14 * Math.min(1, extM) : (t < 0.7 ? 52 * extM : 16 * extM));
       pullRel(this.chest, this.hip, hx + f * 11 * s, hy - 33 * s, k * 1.2, 0.24, 0.5);
       pullRel(this.head, this.chest, this.chest.x + f * 5 * s, this.chest.y - 21 * s, k * 1.1, 0.24, 0.4);
-      if (aOk) pullRel(aH, this.chest, this.chest.x + f * sw * s, this.chest.y + (this.attackType === 'slap' ? -16 : -4 + this.attackAimOff) * s, k * 1.65, 0.26, 0.25);
+      if (aOk) pullRel(aH, this.chest, this.chest.x + f * sw * s, this.chest.y + (heavyWindup ? -19 : (this.attackType === 'slap' ? -16 : -4 + this.attackAimOff)) * s, k * 1.65, 0.26, 0.25);
       if (offOk) pullRel(offH, this.chest, this.chest.x + f * 10 * s, this.chest.y - 12 * s, k * 0.9, 0.22, 0.15);
     } else if (this.attackType === 'uppercut' || this.attackType === 'launchUpper') {
       pullRel(this.chest, this.hip, hx + f * 7 * s, hy - 34 * s, k * 1.2, 0.24, 0.5);
@@ -2302,7 +2461,15 @@ Fighter.prototype.applyActiveRagdoll = function(all) {
       pullRel(this.chest, this.hip, hx - f * 16 * s, hy - 22 * s, k * 1.2, 0.24, 0.45);
       pullRel(aF, this.hip, hx + f * 52 * s * extM, hy + 46 * s, k * 1.55, 0.26, 0.3);
       pullRel(offF, this.hip, hx - f * 10 * s, hy + 48 * s, k, 0.22, 0.3);
-    } else if (this.attackType === 'kick' || this.attackType === 'spinKick') {
+    } else if (this.attackType === 'spinKick') {
+      const a = t * Math.PI * 2 * f, c = Math.cos(a), sn = Math.sin(a);
+      pullRel(this.chest, this.hip, hx + sn * 10 * s, hy - c * 28 * s, k * 1.25, 0.22, 0.4);
+      pullRel(this.head, this.chest, this.chest.x + sn * 8 * s, this.chest.y - c * 17 * s, k * 1.15, 0.22, 0.3);
+      pullW(aF, hx + c * 34 * s, hy + sn * 27 * s, k * 1.55, 0.22);
+      pullW(offF, hx - c * 18 * s, hy - sn * 15 * s + 42 * s, k * 0.95, 0.2);
+      if (aOk) pullRel(aH, this.chest, this.chest.x - f * 14 * s, this.chest.y - 8 * s, k * 1.2, 0.22, 0.2);
+      if (offOk) pullRel(offH, this.chest, this.chest.x + f * 24 * s, this.chest.y - 14 * s, k, 0.22, 0.2);
+    } else if (this.attackType === 'kick') {
       pullRel(this.chest, this.hip, hx - f * 14 * s, hy - 31 * s, k * 1.2, 0.24, 0.45);
       pullRel(aF, this.hip, hx + f * (t < 0.24 ? -8 * Math.min(1, extM) : 52 * extM) * s, hy + (-14 + this.attackAimOff * 0.4) * s, k * 1.55, 0.26, 0.3);
       pullRel(offF, this.hip, hx - f * 8 * s, hy + 52 * s, k, 0.22, 0.3);
@@ -2375,7 +2542,10 @@ Fighter.prototype.stepPhysics = function(grav) {
 
   if (lava && !this.dead && this.lavaCd <= 0 && !this.ridingDragon && koTimer <= 0 && !winnerText) {
     this.lavaCd = 0.55; if (!isGodLike(this)) this.burnTimer = 2;
-    for (const n of this.nodes) addV(n, rand(-3, 3), -15);
+    for (const n of this.nodes) {
+      addV(n, rand(-3, 3), -8.5);
+      if (n.y - n.oy < -8.5) n.oy = n.y + 8.5;
+    }
     dealDamage(null, this, 14, this.hip.x, FLOOR - 6, 0, -6, false, 'flame', 'DUNG NHAM!', 'lLeg', false);
   }
 
@@ -2414,17 +2584,21 @@ Fighter.prototype.stepPhysics = function(grav) {
     const sc = this.scarf[i];
     const vx = clamp((sc.x - sc.ox) * 0.90, -14, 14), vy = clamp((sc.y - sc.oy) * 0.90, -14, 14);
     sc.ox = sc.x; sc.oy = sc.y;
-    sc.x += vx + Math.sin(simTime * 8 + i * 0.8 + this.id) * 0.25 - this.facing * 0.2;
-    sc.y += vy + effGrav * 0.35;
+    sc.x += vx + Math.sin(simTime * 8 + i * 0.8 + this.id) * 0.18 - this.facing * 0.65;
+    sc.y += vy + effGrav * 0.42;
   }
   for (let it = 0; it < 3; it++) {
     for (let i = 0; i < this.scarf.length - 1; i++) {
       const a = this.scarf[i], b = this.scarf[i + 1];
-      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-3, df = (d - 9.5 * this.scale) / d;
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-3, df = (d - 6.2 * this.scale) / d;
       if (i === 0) { b.x -= dx * df; b.y -= dy * df; }
       else { a.x += dx * df * 0.45; a.y += dy * df * 0.45; b.x -= dx * df * 0.55; b.y -= dy * df * 0.55; }
     }
   }
+
+  const groundedNow = this.isGrounded();
+  if (groundedNow && !this._groundedLastStep) this.landSquatTimer = Math.max(this.landSquatTimer || 0, 0.16);
+  this._groundedLastStep = groundedNow;
 
   if (!this.trail) this.trail = { lHand: [], rHand: [], lFoot: [], rFoot: [] };
   for (const k of ['lHand', 'rHand', 'lFoot', 'rFoot']) { const arr = this.trail[k]; arr.push({ x: this[k].x, y: this[k].y }); if (arr.length > 9) arr.shift(); }
@@ -2556,7 +2730,7 @@ Dragon.prototype.update = function(dt, grav) {
           this.atkCd = 3.1; this.wingGustAnim = 1.0; playSFX('roar'); shake = Math.max(shake, 16);
           spawnRing(this.x, this.y, this.elem === 'fire' ? '#fb923c' : '#bae6fd', 220, 7);
           spawnPopup(this.headX, this.headY - 26, 'PHẨY CÁNH!', '#e2e8f0', 16);
-          for (const f of fighters) if (f !== this.owner && !f.dead && dist(this.x, this.y, f.hip.x, f.hip.y) < 330) dealDamage(this.owner, f, 20, f.chest.x, f.chest.y, (Math.sign(f.hip.x - this.x) || this.facing) * 28, -9, true, 'hit', 'THỔI BAY!', 'torso', true);
+          for (const f of fighters) if (f !== this.owner && !f.dead && !Registry.isFriendly(this.owner, f) && dist(this.x, this.y, f.hip.x, f.hip.y) < 330) dealDamage(this.owner, f, 20, f.chest.x, f.chest.y, (Math.sign(f.hip.x - this.x) || this.facing) * 28, -9, true, 'hit', 'THỔI BAY!', 'torso', true);
         } else if (d < 175 && Math.random() < 0.5) {
           this.atkCd = 2.2; this.biteAnim = 1.0; playSFX('roar');
           dealDamage(this.owner, opp, 32, opp.chest.x, opp.chest.y, this.facing * 15, -6, true, 'explode', 'RỒNG CẮN!', 'torso', true);
@@ -2589,7 +2763,7 @@ function updateV10Objects(dt, grav) {
         }
       }
     }
-    for (const m of miniSoldiers) if (m.owner !== ds.owner && inDome(m.x, m.y)) { m.x += (ds.x - m.x) * 0.2; if (ds.tick <= 0) m.hp -= 12; }
+    for (const m of miniSoldiers) if (m.owner !== ds.owner && !Registry.isFriendly(ds.owner, m.owner) && inDome(m.x, m.y)) { m.x += (ds.x - m.x) * 0.2; if (ds.tick <= 0) m.hp -= 12; }
     if (ds.tick <= 0) ds.tick = 0.22;
     if (ds.life <= 0) {
       playSFX('explode'); flashAlpha = 0.38; shake = Math.max(shake, 24);
@@ -2612,7 +2786,7 @@ function updateV10Objects(dt, grav) {
       if (w.burnProgress >= 1) { spiderWebs.splice(i, 1); continue; }
     } else {
       for (const f of fighters) {
-        if (f === w.owner || f.dead || isGodLike(f) || f.webSnaredTimer > 0 || f.inCocoon || f.ridingDragon) continue;
+        if (f === w.owner || Registry.isFriendly(w.owner, f) || f.dead || isGodLike(f) || f.webSnaredTimer > 0 || f.inCocoon || f.ridingDragon) continue;
         if (distToSeg(f.chest.x, f.chest.y, w.x, w.y1, wxBot, w.y2) < 26 * f.scale) {
           if (f.burnTimer > 0) { w.burning = true; w.burnProgress = 0; playSFX('flame'); spawnPopup(f.head.x, f.head.y - 24, 'ĐỐT TƠ!', '#fb923c', 14); }
           else { f.webSnaredTimer = 6.0; f.webSnaredBy = w.owner; f.webSnareX = w.x; f.webSnareY = CEIL + 58; f.webStruggleTick = 0.55; playSFX('web'); spawnPopup(f.head.x, f.head.y - 24, 'DÍNH TƠ NHỆN!', '#f8fafc', 14); spiderWebs.splice(i, 1); w.removed = true; break; }
@@ -2632,7 +2806,7 @@ function updateV10Objects(dt, grav) {
       if (st.state === 'fly') {
         let blocked = false;
         for (const f of fighters) {
-          if (f === st.owner || f.dead) continue;
+          if (f === st.owner || Registry.isFriendly(st.owner, f) || f.dead) continue;
           if (f.weaponId === 'holySword' && f.canUse('rArm') && f.absoluteStunTimer <= 0 && !f.bloodGodActive && dist(st.x, st.y, f.chest.x, f.chest.y) < 76 * f.scale) {
             spawnSparks(st.x, st.y, f.facing, -1, '#fef08a', 6, 8);
             spawnPopup(f.rHand.x, f.rHand.y - 22, 'THÁNH KIẾM ĐỠ!', '#fef08a', 12);
@@ -2692,7 +2866,7 @@ function updateV10Objects(dt, grav) {
     bf.y += (bf.vy || 0);
     if (Math.random() < 0.75) spawnParts(bf.x, bf.y + rand(-36, 36), '#dc2626', 2, 5, 16, 4.5);
     for (const f of fighters) {
-      if (f === bf.owner || f.dead || bf.hitSet.has(f.id)) continue;
+      if (f === bf.owner || Registry.isFriendly(bf.owner, f) || f.dead || bf.hitSet.has(f.id)) continue;
       if (f.weaponId === 'holySword' && f.canUse('rArm') && f.absoluteStunTimer <= 0 && !f.bloodGodActive && dist(bf.x, bf.y, f.chest.x, f.chest.y) < 76 * f.scale + bf.r * 0.4) {
         bf.vx = -bf.vx; bf.owner = f; bf.hitSet.clear();
         spawnPopup(f.rHand.x, f.rHand.y - 24, 'THÁNH KIẾM ĐỠ!', '#fef08a', 13); playSFX('parry'); continue;
@@ -2703,14 +2877,14 @@ function updateV10Objects(dt, grav) {
         shake = Math.max(shake, 14);
       }
     }
-    for (const dr of dragons) if (!dr.dead && dr.owner !== bf.owner && !bf.hitSet.has('dr' + dr.id) && dist(bf.x, bf.y, dr.x, dr.y) < bf.r + 56) { bf.hitSet.add('dr' + dr.id); dr.takeDamage(bf.owner.stat('damage') * 2.5, bf.owner, bf.x, bf.y, true); }
+    for (const dr of dragons) if (!dr.dead && dr.owner !== bf.owner && !Registry.isFriendly(bf.owner, dr.owner) && !bf.hitSet.has('dr' + dr.id) && dist(bf.x, bf.y, dr.x, dr.y) < bf.r + 56) { bf.hitSet.add('dr' + dr.id); dr.takeDamage(bf.owner.stat('damage') * 2.5, bf.owner, bf.x, bf.y, true); }
     if (bf.life <= 0 || bf.x < WALL_L - 80 || bf.x > WALL_R + 80) bloodFists.splice(i, 1);
   }
   for (let i = bloodFeet.length - 1; i >= 0; i--) {
     const bft = bloodFeet[i]; bft.life -= dt;
     if (!bft.stomped) {
       bft.y += bft.vy;
-      const holyDef = fighters.find(f => f !== bft.owner && !f.dead && f.weaponId === 'holySword' && f.canUse('rArm') && f.absoluteStunTimer <= 0 && !f.bloodGodActive && dist(bft.x, bft.y, f.chest.x, f.chest.y) < 82 * f.scale);
+      const holyDef = fighters.find(f => f !== bft.owner && !Registry.isFriendly(bft.owner, f) && !f.dead && f.weaponId === 'holySword' && f.canUse('rArm') && f.absoluteStunTimer <= 0 && !f.bloodGodActive && dist(bft.x, bft.y, f.chest.x, f.chest.y) < 82 * f.scale);
       if (holyDef) {
         spawnRing(holyDef.chest.x, holyDef.chest.y, '#fef08a', 110, 8);
         spawnPopup(holyDef.head.x, holyDef.head.y - 30, 'THÁNH KIẾM CHẶN!', '#fef08a', 15);
@@ -2722,8 +2896,8 @@ function updateV10Objects(dt, grav) {
         playSFX('explode'); shake = Math.max(shake, 18); addDecal(bft.x, sy - 1, 'crack', 68);
         damageTilesAt(bft.x, sy, 130, 1800);
         spawnRing(bft.x, sy - 4, '#dc2626', 180, 10); spawnParts(bft.x, sy - 10, '#991b1b', 28, 13, 28, 6);
-        for (const f of fighters) if (f !== bft.owner && !f.dead && Math.abs(f.hip.x - bft.x) < 128 && f.hip.y > sy - 200) dealDamage(bft.owner, f, bft.owner.stat('damage') * 2.6, f.chest.x, f.chest.y, (f.hip.x >= bft.x ? 1 : -1) * 18, -16, true, 'hit', 'CỰ CƯỚC MÁU!', 'torso', true, false, true, false, false, false, true);
-        for (const dr of dragons) if (!dr.dead && dr.owner !== bft.owner && Math.abs(dr.x - bft.x) < 145 && dr.y > sy - 220) dr.takeDamage(bft.owner.stat('damage') * 2.6, bft.owner, dr.x, dr.y, true);
+        for (const f of fighters) if (f !== bft.owner && !Registry.isFriendly(bft.owner, f) && !f.dead && Math.abs(f.hip.x - bft.x) < 128 && f.hip.y > sy - 200) dealDamage(bft.owner, f, bft.owner.stat('damage') * 2.6, f.chest.x, f.chest.y, (f.hip.x >= bft.x ? 1 : -1) * 18, -16, true, 'hit', 'CỰ CƯỚC MÁU!', 'torso', true, false, true, false, false, false, true);
+        for (const dr of dragons) if (!dr.dead && dr.owner !== bft.owner && !Registry.isFriendly(bft.owner, dr.owner) && Math.abs(dr.x - bft.x) < 145 && dr.y > sy - 220) dr.takeDamage(bft.owner.stat('damage') * 2.6, bft.owner, dr.x, dr.y, true);
       }
     }
     if (bft.life <= 0 || bft.y > H + 120) bloodFeet.splice(i, 1);
@@ -2734,13 +2908,13 @@ function updateV10Objects(dt, grav) {
     const bn = bloodNeedles[i]; bn.life -= dt; bn.x += bn.vx; bn.y += bn.vy;
     let rm = bn.life <= 0 || bn.x < WALL_L - 40 || bn.x > WALL_R + 40 || bn.y < CEIL - 40 || bn.y > H + 40;
     for (const f of fighters) {
-      if (f === bn.owner || f.dead) continue;
+      if (f === bn.owner || Registry.isFriendly(bn.owner, f) || f.dead) continue;
       if (dist(bn.x, bn.y, f.chest.x, f.chest.y) < (bn.pierceAll ? 42 : 28) * f.scale || dist(bn.x, bn.y, f.head.x, f.head.y) < f.head.r + (bn.pierceAll ? 22 : 12)) {
         dealDamage(bn.owner, f, bn.dmg || (bn.owner.stat('damage') * 2.5), bn.x, bn.y, Math.sign(bn.vx) * 20, -6, true, 'blood', `ĐẠI HUYẾT CHÂM ×${bn.multLabel || '1.0'}!`, null, true, false, true, false, false, false, true, 0, !!bn.pierceAll);
         rm = true; break;
       }
     }
-    if (!rm) for (const dr of dragons) if (!dr.dead && dr.owner !== bn.owner && dist(bn.x, bn.y, dr.x, dr.y) < 58) { dr.takeDamage(bn.dmg || Math.max(85, dr.maxHp * 0.14), bn.owner, bn.x, bn.y, true); rm = true; break; }
+    if (!rm) for (const dr of dragons) if (!dr.dead && dr.owner !== bn.owner && !Registry.isFriendly(bn.owner, dr.owner) && dist(bn.x, bn.y, dr.x, dr.y) < 58) { dr.takeDamage(bn.dmg || Math.max(85, dr.maxHp * 0.14), bn.owner, bn.x, bn.y, true); rm = true; break; }
     if (rm) bloodNeedles.splice(i, 1);
   }
 
@@ -2749,8 +2923,8 @@ function updateV10Objects(dt, grav) {
     const brn = bloodRainNeedles[i]; brn.life -= dt; brn.x += brn.vx; brn.y += brn.vy;
     let rm = brn.life <= 0 || brn.x < WALL_L - 30 || brn.x > WALL_R + 30 || brn.y < CEIL - 30 || brn.y > H + 30;
     for (const f of fighters) {
-      if (f === brn.owner || f.corpseEaten || f.voidDead) continue;
-      if (f.weaponId === 'holySword' && f.canUse('rArm') && !f.bloodGodActive && dist(brn.x, brn.y, f.chest.x, f.chest.y) < 76 * f.scale) {
+      if (f === brn.owner || Registry.isFriendly(brn.owner, f) || f.corpseEaten || f.voidDead) continue;
+      if (!f.dead && f.weaponId === 'holySword' && f.canUse('rArm') && !f.bloodGodActive && dist(brn.x, brn.y, f.chest.x, f.chest.y) < 76 * f.scale) {
         spawnSparks(brn.x, brn.y, f.facing, -1, '#fef08a', 6, 8);
         rm = true; break;
       }
@@ -2782,7 +2956,7 @@ function updateV10Objects(dt, grav) {
       pt.delay -= dt;
       if (pt.delay <= 0) {
         pt.fired = true;
-        const tgt = (pt.target && !pt.target.dead) ? pt.target : fighters.find(f => f !== pt.owner && !f.dead);
+        const tgt = (pt.target && !pt.target.dead && !Registry.isFriendly(pt.owner, pt.target)) ? pt.target : fighters.find(f => f !== pt.owner && !f.dead && !Registry.isFriendly(pt.owner, f));
         const a = tgt ? Math.atan2(tgt.chest.y - pt.y, tgt.chest.x - pt.x) : 0;
         const p = pt.payload;
         if (p.type === 'proj') {
@@ -2861,7 +3035,7 @@ function updateV10Objects(dt, grav) {
       damageTilesAt(W / 2, FLOOR, W, 2400);
       spawnRing(W / 2, FLOOR - 18, '#fef08a', 480, 14);
       for (const f of fighters) {
-        if (f === ex.owner || f.dead) continue;
+        if (f === ex.owner || Registry.isFriendly(ex.owner, f) || f.dead) continue;
         const dmg = f.totalMaxHp() * 0.15;
         if (f.invulnTimer <= 0 && f.shieldTimer <= 0) {
           const maxTot = Math.max(1, f.totalMaxHp());
@@ -2875,7 +3049,7 @@ function updateV10Objects(dt, grav) {
           checkDeathOrAnime(f);
         }
       }
-      for (const dr of dragons) if (!dr.dead && dr.owner !== ex.owner) dr.takeDamage(dr.maxHp * 0.15, ex.owner, dr.x, dr.y, true);
+      for (const dr of dragons) if (!dr.dead && dr.owner !== ex.owner && !Registry.isFriendly(ex.owner, dr.owner)) dr.takeDamage(dr.maxHp * 0.15, ex.owner, dr.x, dr.y, true);
     }
     if (ex.life <= 0) excaliburs.splice(i, 1);
   }
@@ -2886,18 +3060,19 @@ function updateV10Objects(dt, grav) {
     if (br.elem === 'fire') { if (Math.random() < 0.25) igniteWebsAndCocoonsAt(br.x, br.y, br.r + 14, br.owner); }
     else for (const h of hazards) if (h.kind === 'firePuddle' && dist(br.x, br.y, h.x, h.y) < br.r + 44) { h.kind = 'glue'; h.life = Math.min(h.life, 4); spawnParts(h.x, h.y - 6, '#e0f2fe', 6, 4, 16, 3); }
     for (const f of fighters) {
-      if (f === br.owner || f.dead || br.hitSet.has(f.id)) continue;
+      if (f === br.owner || Registry.isFriendly(br.owner, f) || f.dead || br.hitSet.has(f.id)) continue;
       if (f.weaponId === 'holySword' && f.canUse('rArm') && f.absoluteStunTimer <= 0 && !f.bloodGodActive && dist(br.x, br.y, f.chest.x, f.chest.y) < 76 * f.scale) {
         br.hitSet.add(f.id); br.vx = -br.vx; br.vy = -br.vy; br.owner = f;
         spawnSparks(br.x, br.y, f.facing, -1, '#fef08a', 5, 7); playSFX('parry'); continue;
       }
       if (dist(br.x, br.y, f.chest.x, f.chest.y) < br.r + 22 * f.scale) {
         br.hitSet.add(f.id);
-        if (br.elem === 'fire') { if (!isGodLike(f)) { f.burnTimer = Math.max(f.burnTimer, 3.0); f.burnOwner = br.owner; } dealDamage(br.owner, f, 9.5, br.x, br.y, Math.sign(br.vx) * 4, -1.5, false, 'flame', null, 'torso', false, false, false, false, false, true); }
-        else { if (!isGodLike(f)) f.freezeTimer = Math.max(f.freezeTimer, 1.35); dealDamage(br.owner, f, 6.5, br.x, br.y, Math.sign(br.vx) * 3.5, -1, false, 'block', 'ĐÓNG BĂNG!', 'torso', false, false, false, false, true); }
+        if (br.elem === 'fire') {
+          if (dealDamage(br.owner, f, 9.5, br.x, br.y, Math.sign(br.vx) * 4, -1.5, false, 'flame', null, 'torso', false, false, false, false, false, true) && !isGodLike(f) && !f.dead) { f.burnTimer = Math.max(f.burnTimer, 3.0); f.burnOwner = br.owner; }
+        } else if (dealDamage(br.owner, f, 6.5, br.x, br.y, Math.sign(br.vx) * 3.5, -1, false, 'block', 'ĐÓNG BĂNG!', 'torso', false, false, false, false, true) && !isGodLike(f) && !f.dead) f.freezeTimer = Math.max(f.freezeTimer, 1.35);
       }
     }
-    for (const dr of dragons) if (dr !== br.dragon && !dr.dead && dr.owner !== br.owner && !br.hitSet.has('dr' + dr.id) && dist(br.x, br.y, dr.x, dr.y) < br.r + 48) { br.hitSet.add('dr' + dr.id); dr.takeDamage(7.5, br.owner, br.x, br.y, true); }
+    for (const dr of dragons) if (dr !== br.dragon && !dr.dead && dr.owner !== br.owner && !Registry.isFriendly(br.owner, dr.owner) && !br.hitSet.has('dr' + dr.id) && dist(br.x, br.y, dr.x, dr.y) < br.r + 48) { br.hitSet.add('dr' + dr.id); dr.takeDamage(7.5, br.owner, br.x, br.y, true); }
     if (br.y >= FLOOR - 4 && !isVoidMap && !isGravityRoom) { if (Math.random() < 0.16) addDecal(br.x, FLOOR - 1, br.elem === 'fire' ? 'scorch' : 'crack', 14); br.life = 0; }
     if (br.life <= 0 || br.x < WALL_L - 80 || br.x > WALL_R + 80) dragonBreaths.splice(i, 1);
   }
@@ -3016,7 +3191,7 @@ function updateWorld(dt, grav) {
     const m = miniSoldiers[i]; m.life -= dt; m.atkCd -= dt; m.swing = Math.max(0, m.swing - dt * 4); m.phase += dt * 14;
     if (isGravityRoom) { m.y += 7; if (m.y > H + 30) { miniSoldiers.splice(i, 1); continue; } }
     if (m.life <= 0 || m.hp <= 0 || m.owner.dead) { spawnParts(m.x, m.y - 10, '#fbbf24', 6, 5, 16, 3); miniSoldiers.splice(i, 1); continue; }
-    const opp = fighters.find(f => f !== m.owner && !f.dead); if (!opp) continue;
+    const opp = fighters.find(f => f !== m.owner && !f.dead && !Registry.isFriendly(m.owner, f)); if (!opp) continue;
     const dx = opp.hip.x - m.x; m.facing = dx >= 0 ? 1 : -1;
     if (Math.abs(dx) > 30) m.x += m.facing * 3.4;
     else if (m.atkCd <= 0) { m.atkCd = 0.6; m.swing = 1; dealDamage(m.owner, opp, m.dmg, opp.hip.x, opp.hip.y, m.facing * 3.5, -1, false, 'hit', null, 'lLeg', true); }
@@ -3028,7 +3203,7 @@ function updateWorld(dt, grav) {
     if (nt.burning) { nt.burnTimer -= dt; if (Math.random() < 0.7) spawnParts(nt.x + rand(-28, 28), nt.y + rand(-20, 20), '#f97316', 2, 3, 14, 3); if (nt.burnTimer <= 0) { nets.splice(i, 1); continue; } }
     let hit = false, blocked = false;
     for (const f of fighters) {
-      if (f === nt.owner || f.dead) continue;
+      if (f === nt.owner || Registry.isFriendly(nt.owner, f) || f.dead) continue;
       if (f.weaponId === 'holySword' && f.canUse('rArm') && f.absoluteStunTimer <= 0 && !f.bloodGodActive && dist(nt.x, nt.y, f.chest.x, f.chest.y) < 76 * f.scale + nt.r * 0.4) {
         nt.vx = -nt.vx * 1.2; nt.vy = -6; nt.owner = f;
         spawnSparks(nt.x, nt.y, f.facing, -1, '#fef08a', 8, 8);
@@ -3050,7 +3225,7 @@ function updateWorld(dt, grav) {
       hk.x += hk.vx; hk.y += hk.vy;
       let blocked = false;
       for (const f of fighters) {
-        if (f === hk.owner || f.dead) continue;
+        if (f === hk.owner || Registry.isFriendly(hk.owner, f) || f.dead) continue;
         if (f.weaponId === 'holySword' && f.canUse('rArm') && f.absoluteStunTimer <= 0 && !f.bloodGodActive && dist(hk.x, hk.y, f.chest.x, f.chest.y) < 76 * f.scale) {
           spawnSparks(hk.x, hk.y, f.facing, -1, '#fef08a', 8, 8);
           spawnPopup(f.rHand.x, f.rHand.y - 24, 'THÁNH KIẾM ĐỠ!', '#fef08a', 13);
@@ -3106,10 +3281,9 @@ function updateWorld(dt, grav) {
     sp.life -= dt; sp.h += (sp.targetH - sp.h) * 0.35;
     if (sp.ice) for (const h of hazards) if (h.kind === 'firePuddle' && Math.abs(h.x - sp.x) < 42) { h.kind = 'glue'; h.life = Math.min(h.life, 4); }
     for (const f of fighters) {
-      if (f !== sp.owner && !f.dead && !sp.hitSet.has(f.id) && Math.abs(f.hip.x - sp.x) < 22 && f.hip.y > sp.y - sp.h - 28) {
+      if (f !== sp.owner && !Registry.isFriendly(sp.owner, f) && !f.dead && !sp.hitSet.has(f.id) && Math.abs(f.hip.x - sp.x) < 22 && f.hip.y > sp.y - sp.h - 28) {
         sp.hitSet.add(f.id);
-        if (sp.ice && !isGodLike(f)) f.freezeTimer = Math.max(f.freezeTimer, 1.0);
-        dealDamage(sp.owner, f, sp.owner.stat('damage') * 1.15, sp.x, sp.y - sp.h, 0, -14, true, sp.ice ? 'dragonIce' : 'hit', sp.ice ? 'ĐÓNG BĂNG!' : 'XUYÊN!', 'lLeg', false, false, false, false, !!sp.ice);
+        if (dealDamage(sp.owner, f, sp.owner.stat('damage') * 1.15, sp.x, sp.y - sp.h, 0, -14, true, sp.ice ? 'dragonIce' : 'hit', sp.ice ? 'ĐÓNG BĂNG!' : 'XUYÊN!', 'lLeg', false, false, false, false, !!sp.ice) && sp.ice && !isGodLike(f) && !f.dead) f.freezeTimer = Math.max(f.freezeTimer, 1.0);
       }
     }
     if (sp.life <= 0) spikes.splice(i, 1);
@@ -3146,6 +3320,9 @@ function updateWorld(dt, grav) {
       if (['arrow', 'spit', 'glue', 'slipper', 'darkOrb'].includes(pr.kind)) pr.vy += grav * (pr.kind === 'darkOrb' ? 0.18 : 0.35);
 
       // v13: Đạn đuổi (Thánh Tiễn & Vạn Kiếm Quy Tông của Chân Thần)
+      if (pr.homing && pr.target && Registry.isFriendly(pr.owner, pr.target)) {
+        pr.target = fighters.find(f => !f.dead && f !== pr.owner && !Registry.isFriendly(pr.owner, f)) || null;
+      }
       if (pr.homing && pr.target && !pr.target.dead) {
         const sp = Math.hypot(pr.vx, pr.vy) || 18;
         const ta = Math.atan2(pr.target.chest.y - pr.y, pr.target.chest.x - pr.x);
@@ -3174,15 +3351,15 @@ function updateWorld(dt, grav) {
       if (pr.kind === 'darkOrb' && (hitFloor || hw)) { spawnDarkDome(pr.x, Math.min(pr.y, surf), pr.owner); projectiles.splice(i, 1); continue; }
       if (pr.kind === 'dragonMeteor' && (hitFloor || hw)) {
         const ey = hitFloor ? surf - 6 : pr.y, col = pr.elem === 'fire' ? '#f97316' : '#38bdf8';
-        explodeAt(pr.x, ey, pr.owner, 145, pr.dmg, 18, col, pr.elem === 'fire');
-        for (const f of fighters) if (f !== pr.owner && !f.dead && !isGodLike(f) && dist(pr.x, ey, f.hip.x, f.hip.y) < 160) { if (pr.elem === 'fire') { f.burnTimer = Math.max(f.burnTimer, 3.8); f.burnOwner = pr.owner; } else f.freezeTimer = Math.max(f.freezeTimer, 1.9); }
+        const hit = explodeAt(pr.x, ey, pr.owner, 145, pr.dmg, 18, col, pr.elem === 'fire');
+        for (const f of hit) if (!f.dead && !isGodLike(f)) { if (pr.elem === 'fire') { f.burnTimer = Math.max(f.burnTimer, 3.8); f.burnOwner = pr.owner; } else f.freezeTimer = Math.max(f.freezeTimer, 1.9); }
         projectiles.splice(i, 1); continue;
       }
       if (pr.kind === 'glue' && hitFloor) { hazards.push({ kind: 'glue', x: pr.x, y: surf - 3, life: 11 }); rm = true; }
       if (pr.kind === 'meteor' && hitFloor) { explodeAt(pr.x, surf - 6, pr.owner, 108, pr.dmg, 16, '#f97316', true); rm = true; }
       if (pr.kind === 'godWeapon' && pr.y >= FLOOR - 6 && !isGravityRoom) { spawnSparks(pr.x, FLOOR - 4, 0, -1, '#fef08a', 6, 8); addDecal(pr.x, FLOOR - 1, 'crack', 14); rm = true; }
 
-      for (const coc of cocoons) if (coc.owner !== pr.owner && dist(pr.x, pr.y, coc.x, coc.y) < 34 + pr.r) { coc.hitCount += (pr.kind === 'rocket' || pr.kind === 'meteor' || pr.big) ? 5 : 1; spawnParts(pr.x, pr.y, '#f8fafc', 4, 4, 12, 2.5); if (pr.kind === 'flame' || pr.kind === 'fireball' || pr.kind === 'meteor') igniteWebsAndCocoonsAt(coc.x, coc.y, 40, pr.owner); rm = true; break; }
+      for (const coc of cocoons) if (coc.owner !== pr.owner && !Registry.isFriendly(coc.owner, pr.owner) && dist(pr.x, pr.y, coc.x, coc.y) < 34 + pr.r) { coc.hitCount += (pr.kind === 'rocket' || pr.kind === 'meteor' || pr.big) ? 5 : 1; spawnParts(pr.x, pr.y, '#f8fafc', 4, 4, 12, 2.5); if (pr.kind === 'flame' || pr.kind === 'fireball' || pr.kind === 'meteor') igniteWebsAndCocoonsAt(coc.x, coc.y, 40, pr.owner); rm = true; break; }
 
       let hitDragon = false;
       if (!rm) {
@@ -3215,15 +3392,16 @@ function updateWorld(dt, grav) {
           const blockR = isHolyBlock ? 78 * f.scale : 42;
           if ((isHolyBlock && dist(pr.x, pr.y, f.chest.x, f.chest.y) < blockR) || (pr.kind !== 'divineArrow' && ((f.shieldTimer > 0 && dist(pr.x, pr.y, f.chest.x, f.chest.y) < 58 * f.scale) || (mirrorHit && dist(pr.x, pr.y, f.rHand.x, f.rHand.y) < blockR)))) {
             const prevOwner = pr.owner;
+            VFX.skill('reflection', { x: f.rHand.x, y: f.rHand.y, dir: -f.facing, scale: f.scale });
             pr.vx = -pr.vx * 1.2; pr.vy = -pr.vy * 1.1; pr.owner = f;
-            if (pr.homing) pr.target = (prevOwner && !prevOwner.dead) ? prevOwner : fighters.find(o => o !== f && !o.dead);
+            if (pr.homing) pr.target = (prevOwner && !prevOwner.dead) ? prevOwner : fighters.find(o => o !== f && !o.dead && !Registry.isFriendly(f, o));
             spawnPopup(f.rHand.x, f.rHand.y - 24, isHolyBlock ? 'THÁNH KIẾM ĐỠ!' : (f.weaponId === 'mirror' ? 'GƯƠNG PHẢN!' : 'PHẢN ĐÒN!'), isHolyBlock ? '#fef08a' : '#7dd3fc', 12);
             playSFX(f.weaponId === 'pan' ? 'pan' : 'parry'); continue;
           }
           if (dist(pr.x, pr.y, f.chest.x, f.chest.y) < 24 * f.scale + pr.r || dist(pr.x, pr.y, f.head.x, f.head.y) < f.head.r + pr.r) {
             // v13: Thánh Tiễn 5% thường / 10% crit, ghim tường 1s, đi qua Thánh Thuẫn & dealDamage
             if (pr.kind === 'divineArrow') {
-              const pct = pr.isCritArrow ? 0.14 : 0.07;
+              const pct = pr.isCritArrow ? 0.10 : 0.05;
               if (f.weaponId === 'divineShield' && f.divineShieldActive) {
                 if (pr.isCritArrow) {
                   f.divineShieldActive = false; f.divineShieldRegen = 5.0;
@@ -3253,23 +3431,25 @@ function updateWorld(dt, grav) {
               }
             } else if (pr.kind === 'darkOrb') spawnDarkDome(f.hip.x, f.hip.y, pr.owner);
             else if (pr.kind === 'dragonMeteor') {
-              explodeAt(pr.x, pr.y, pr.owner, 145, pr.dmg, 18, pr.elem === 'fire' ? '#f97316' : '#38bdf8', pr.elem === 'fire');
-              if (!isGodLike(f)) { if (pr.elem === 'fire') { f.burnTimer = Math.max(f.burnTimer, 3.8); f.burnOwner = pr.owner; } else f.freezeTimer = Math.max(f.freezeTimer, 1.9); }
+              const hit = explodeAt(pr.x, pr.y, pr.owner, 145, pr.dmg, 18, pr.elem === 'fire' ? '#f97316' : '#38bdf8', pr.elem === 'fire');
+              for (const victim of hit) if (!isGodLike(victim) && !victim.dead) {
+                if (pr.elem === 'fire') { victim.burnTimer = Math.max(victim.burnTimer, 3.8); victim.burnOwner = pr.owner; }
+                else victim.freezeTimer = Math.max(victim.freezeTimer, 1.9);
+              }
             } else if (pr.kind === 'rocket' || pr.kind === 'fireball' || pr.kind === 'meteor') {
               explodeAt(pr.x, pr.y, pr.owner, pr.kind === 'meteor' ? 108 : (pr.kind === 'rocket' ? 130 : 88), pr.dmg, 16, '#fb923c', true);
             } else if (pr.kind === 'dkWave') {
-              for (const p of Object.values(f.parts)) p.hp = Math.max(1, p.hp - pr.dmg * 0.55);
-              dealDamage(pr.owner, f, pr.dmg, pr.x, pr.y, Math.sign(pr.vx) * 14, -5, true, 'laser', 'XÉ XÁC!', 'torso', false, false, true);
+              if (dealDamage(pr.owner, f, pr.dmg, pr.x, pr.y, Math.sign(pr.vx) * 14, -5, true, 'laser', 'XÉ XÁC!', 'torso', false, false, true) && !f.dead) {
+                for (const p of Object.values(f.parts)) p.hp = Math.max(1, p.hp - pr.dmg * 0.55);
+                f.hp = Math.max(1, Math.round(f.totalHp()));
+              }
             } else if (pr.kind === 'shrinkRay') {
               const pk = guessHitPart(f, pr.x, pr.y);
-              if (!f.parts[pk].shrunk && !isGodLike(f)) { f.parts[pk].shrunk = true; f.updateBoneLens(); spawnRing(pr.x, pr.y, '#e879f9', 46, 4); spawnPopup(pr.x, pr.y - 16, `THU NHỎ ${PART_LABELS[pk].toUpperCase()}!`, '#e879f9', 12); }
-              dealDamage(pr.owner, f, pr.dmg, pr.x, pr.y, Math.sign(pr.vx) * 3, -1, false, 'repulsor', null, pk, false);
+              if (dealDamage(pr.owner, f, pr.dmg, pr.x, pr.y, Math.sign(pr.vx) * 3, -1, false, 'repulsor', null, pk, false) && !f.dead && !f.parts[pk].shrunk && !isGodLike(f)) { f.parts[pk].shrunk = true; f.updateBoneLens(); spawnRing(pr.x, pr.y, '#e879f9', 46, 4); spawnPopup(pr.x, pr.y - 16, `THU NHỎ ${PART_LABELS[pk].toUpperCase()}!`, '#e879f9', 12); }
             } else if (pr.kind === 'spit') {
-              dealDamage(pr.owner, f, 1, pr.x, pr.y, Math.sign(pr.vx) * 2.5, -1, false, 'spit', 'MÙ 6s (-45%)!', 'head', false);
-              if (!isGodLike(f)) f.spitBlindTimer = 6.0;
+              if (dealDamage(pr.owner, f, 1, pr.x, pr.y, Math.sign(pr.vx) * 2.5, -1, false, 'spit', 'MÙ 6s (-45%)!', 'head', false) && !isGodLike(f) && !f.dead) f.spitBlindTimer = 6.0;
             } else if (pr.kind === 'flame') {
-              if (!isGodLike(f)) { f.burnTimer = 2.5; f.burnOwner = pr.owner; }
-              dealDamage(pr.owner, f, pr.dmg, pr.x, pr.y, pr.vx * 0.15, -0.5, false, 'flame', null, null, false, false, false, false, false, true);
+              if (dealDamage(pr.owner, f, pr.dmg, pr.x, pr.y, pr.vx * 0.15, -0.5, false, 'flame', null, null, false, false, false, false, false, true) && !isGodLike(f) && !f.dead) { f.burnTimer = 2.5; f.burnOwner = pr.owner; }
             } else if (pr.kind === 'slipper') dealDamage(pr.owner, f, pr.dmg, pr.x, pr.y, Math.sign(pr.vx) * 14, -5, true, 'slipper', 'BẸP!', 'head', true);
             else if (pr.kind === 'glue' && !isGravityRoom) hazards.push({ kind: 'glue', x: pr.x, y: FLOOR - 3, life: 11 });
             else dealDamage(pr.owner, f, pr.dmg, pr.x, pr.y, Math.sign(pr.vx) * 8, pr.kind === 'godWeapon' ? 6 : -2, pr.kind === 'arrow' || !!pr.big || pr.kind === 'godWeapon' || !!pr.assassinShot, 'hit', pr.big ? 'CẮT!' : (pr.assassinShot ? 'CHÍ MẠNG!' : null), pr.assassinShot ? 'head' : null, true, false, false, !!pr.assassinShot);
@@ -3325,7 +3505,7 @@ function updateWorld(dt, grav) {
   for (let i = beams.length - 1; i >= 0; i--) { beams[i].life -= dt; if (beams[i].life <= 0) beams.splice(i, 1); }
   for (let i = lightnings.length - 1; i >= 0; i--) { lightnings[i].life -= dt; if (lightnings[i].life <= 0) lightnings.splice(i, 1); }
   for (let i = afterimages.length - 1; i >= 0; i--) {
-    afterimages[i].alpha -= 0.04;
+    afterimages[i].alpha -= 0.085;
     if (afterimages[i].alpha <= 0) {
       freeAfterimage(afterimages[i]);
       afterimages[i] = afterimages[afterimages.length - 1];

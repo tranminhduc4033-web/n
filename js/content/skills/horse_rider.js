@@ -12,7 +12,7 @@
 
   Registry.registerSkill({
     id: 'horseRider',
-    name: 'Kỵ Binh (Cưỡi Ngựa · Húc)',
+    name: 'Kỵ Binh',
     cat: 'basic',
     group: 'summon',
     mp: 0,
@@ -75,6 +75,7 @@
         }
       }
       const spd = clamp(5.8 * Math.max(0.6, Math.min(2.0, f.baseStats.speed)), 3.8, 12);
+      if (isVoidMap && !hasSolidFloorAt(h.x + h.dir * 35)) h.dir = -h.dir;
       h.x += h.dir * spd;
       if (h.x <= WALL_L + 65) { h.x = WALL_L + 65; h.dir = 1; h.chargeFlipCd = 0.6; }
       if (h.x >= WALL_R - 65) { h.x = WALL_R - 65; h.dir = -1; h.chargeFlipCd = 0.6; }
@@ -93,7 +94,7 @@
     },
     onApplyRagdoll(f) {
       const h = f.pluginData._horse;
-      if (!h || f.dead || f.ridingDragon || isGravityRoom || f.inCocoon || f.inIronMaiden || f.pinnedWallTimer > 0) return false;
+      if (!h || f.dead || f.stun > 0 || f.ridingDragon || isGravityRoom || f.inCocoon || f.inIronMaiden || f.pinnedWallTimer > 0) return false;
       const s = f.scale, fl = h.dir, bob = Math.abs(Math.sin(h.phase)) * 3.5;
 
       // Ghim chắc hông kỵ sĩ ngồi đúng yên ngựa (không bao giờ bị văng lơ lửng khỏi ngựa!)

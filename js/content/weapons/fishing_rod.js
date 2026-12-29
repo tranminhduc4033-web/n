@@ -8,7 +8,7 @@
 
   Registry.registerWeapon({
     id: 'fishingRod',
-    name: 'Cần Câu (Móc Vũ Khí)',
+    name: 'Cần Câu',
     type: 'ranged',
     range: 480,
     dmg: 0.45,

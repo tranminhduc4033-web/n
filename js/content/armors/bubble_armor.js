@@ -8,7 +8,7 @@
 
   Registry.registerArmor({
     id: 'bubbleArmor',
-    name: 'Giáp Bóng Khí (Nảy Bay)',
+    name: 'Giáp Bóng Khí',
     parts: ['head', 'torso', 'lArm', 'rArm'],
     dur: 10,
     dmgRed: 0.55,

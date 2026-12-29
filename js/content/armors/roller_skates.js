@@ -8,7 +8,7 @@
 
   Registry.registerArmor({
     id: 'rollerSkates',
-    name: 'Giày Patin (2 Chân · Tông)',
+    name: 'Giày Patin',
     parts: ['lLeg', 'rLeg'],
     dur: 10,
     dmgRed: 0.15,

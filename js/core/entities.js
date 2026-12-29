@@ -101,13 +101,7 @@ const _afterimagePool = [];
 function allocAfterimage() { return _afterimagePool.pop() || { pts: [] }; }
 function freeAfterimage(a) { if (_afterimagePool.length < 40) _afterimagePool.push(a); }
 
-function spawnPopup(x, y, text, color = '#fef08a', size = 14) {
-  if (!showPopups || floatingTexts.length > 28) return;
-  const ft = allocFT();
-  ft.x = x + rand(-10, 10); ft.y = y - 8; ft.vx = rand(-0.6, 0.6); ft.vy = -1.8;
-  ft.text = text; ft.color = color; ft.size = size; ft.life = 1; ft.isPopup = true;
-  floatingTexts.push(ft);
-}
+function spawnPopup() {}
 
 function spawnDmg(x, y, val, color = '#f8fafc', crit = false) {
   if (!showDamage || floatingTexts.length > 28) return;
@@ -119,9 +113,7 @@ function spawnDmg(x, y, val, color = '#f8fafc', crit = false) {
 }
 
 function spawnParts(x, y, color, n, sp = 7, life = 24, sz = 3.5) {
-  const cap = (typeof TabsMode !== 'undefined' && TabsMode.active && fighters.length > 6)
-    ? 65
-    : (gfxLevel === 0 ? 40 : (gfxLevel === 1 ? 90 : (gfxLevel === 3 ? 280 : 190)));
+  const cap = ModeManager.getParticleCap() ?? (gfxLevel === 0 ? 40 : (gfxLevel === 1 ? 90 : (gfxLevel === 3 ? 280 : 190)));
   for (let i = 0; i < n && particles.length < cap; i++) {
     const a = Math.random() * 6.283, v = rand(0.3, 1) * sp;
     const p = allocParticle();
@@ -133,9 +125,7 @@ function spawnParts(x, y, color, n, sp = 7, life = 24, sz = 3.5) {
 }
 
 function spawnSparks(x, y, nx, ny, color, n = 10, sp = 10) {
-  const cap = (typeof TabsMode !== 'undefined' && TabsMode.active && fighters.length > 6)
-    ? 65
-    : (gfxLevel === 0 ? 40 : (gfxLevel === 1 ? 90 : (gfxLevel === 3 ? 280 : 190)));
+  const cap = ModeManager.getParticleCap() ?? (gfxLevel === 0 ? 40 : (gfxLevel === 1 ? 90 : (gfxLevel === 3 ? 280 : 190)));
   const ba = Math.atan2(ny, nx);
   for (let i = 0; i < n && particles.length < cap; i++) {
     const a = ba + rand(-0.9, 0.9), v = rand(0.35, 1.15) * sp;
@@ -184,7 +174,7 @@ function isGodLike(f) {
 }
 
 function setGlow(c, color, blur) {
-  if (lowGfx || (typeof TabsMode !== 'undefined' && TabsMode.active && fighters.length > 6)) c.shadowBlur = 0;
+  if (lowGfx || ModeManager.shouldDisableGlow()) c.shadowBlur = 0;
   else { c.shadowColor = color; c.shadowBlur = blur; }
 }
 
@@ -274,9 +264,6 @@ class Fighter {
     this.godWaveCd = 0;
 	this.godCycleTimer = 0;
 	this.godInvulnPhase = true;
-    this.godExited = false;
-    this.godMiniRainCd = 3.5;
-    this.godMiniStrikeCd = 2.6;
 
     // v13: Chân Thần (trueGod)
     this.trueGodWaiting = false;
@@ -492,6 +479,14 @@ class Fighter {
 
     this.state = 'RUN';
     this.stateTimer = 0;
+    this.defenseReactionCd = 0;
+    this.aiEvasiveCd = 0;
+    this.vaultCd = 0;
+    this.slideCd = 0;
+    this.landSquatTimer = 0;
+    this.getupTimer = 0;
+    this._groundedLastStep = false;
+    this._wasStunned = false;
     this.commitMode = 'RUSH';
     this.commitTimer = 1.4;
     this.attackType = 'jab';
@@ -606,6 +601,7 @@ class Fighter {
 
   healHp(totalAmt, cureBroken = false) {
     if (totalAmt <= 0 || this.dead) return;
+    if ((this.pluginData._poisonAntiHeal || 0) > 0) totalAmt *= 0.3;
     if (this.pixelTimer > 0) {
       this.pixelHp = Math.min(this.pixelMax, this.pixelHp + totalAmt);
       this.hp = Math.max(0, Math.round(this.pixelHp));
@@ -835,7 +831,7 @@ class Fighter {
     this.rFoot = mkN(x + 6 * s, y + 55 * s, 5.5 * s, 1.1);
     this.nodes = [this.hip, this.chest, this.head, this.lElbow, this.lHand, this.rElbow, this.rHand, this.lKnee, this.lFoot, this.rKnee, this.rFoot];
     this.scarf = [];
-    for (let i = 0; i < 6; i++) this.scarf.push({ x: x - this.facing * i * 9 * s, y: y - 56 * s, ox: x - this.facing * i * 9 * s, oy: y - 56 * s });
+    for (let i = 0; i < 6; i++) this.scarf.push({ x: x - this.facing * i * 6.2 * s, y: y - 56 * s, ox: x - this.facing * i * 6.2 * s, oy: y - 56 * s });
     this.trail = { lHand: [], rHand: [], lFoot: [], rFoot: [] };
     this.updateBoneLens();
   }
@@ -954,14 +950,14 @@ class Dragon {
   }
 
   pickTarget() {
-    const enemies = fighters.filter(f => f !== this.owner && !f.dead && !f.ridingDragon);
+    const enemies = fighters.filter(f => f !== this.owner && !f.dead && !f.ridingDragon && !Registry.isFriendly(this.owner, f));
     if (enemies.length) {
       const flyers = enemies.filter(f => this.isTargetFlying(f));
       const pool = flyers.length ? flyers : enemies;
       pool.sort((a, b) => dist(this.x, this.y, a.hip.x, a.hip.y) - dist(this.x, this.y, b.hip.x, b.hip.y));
       return pool[0];
     }
-    const enemyDragons = dragons.filter(d => d !== this && !d.dead && d.owner !== this.owner);
+    const enemyDragons = dragons.filter(d => d !== this && !d.dead && d.owner !== this.owner && !Registry.isFriendly(this.owner, d.owner));
     if (enemyDragons.length) {
       const dr = enemyDragons[0];
       return {
@@ -970,7 +966,7 @@ class Dragon {
         head: { x: dr.headX, y: dr.headY, r: 22 }, scale: 1.8, dead: false,
       };
     }
-	const enemyPets = Registry.getActivePets().filter(p => p.owner !== this.owner);
+ 	const enemyPets = Registry.getActivePets().filter(p => p.owner !== this.owner && !Registry.isFriendly(this.owner, p.owner));
     if (enemyPets.length) {
       const p = enemyPets[0];
       return {
@@ -1000,7 +996,7 @@ class Dragon {
   }
 
   takeDamage(rawDmg, atk, ix, iy, countHit = true) {
-    if (this.dead || atk === this.owner) return;
+    if (this.dead || atk === this.owner || Registry.isFriendly(this.owner, atk)) return;
     const dmg = Math.max(1, Number(rawDmg) || 0);
     this.hp = Math.max(0, this.hp - dmg); this.hurtFlash = 1;
     if (atk && atk.matchStats) atk.matchStats.dmgDealt += dmg;

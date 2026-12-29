@@ -24,7 +24,7 @@
 
   Registry.registerArmor({
     id: 'spartanArmor',
-    name: 'Giáp Spartan (Full 6: Phalanx)',
+    name: 'Giáp Spartan',
     parts: PART_KEYS,
     dur: 20,
     dmgRed: 0.40,

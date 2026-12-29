@@ -6,7 +6,7 @@
 (() => {
   Registry.registerWeapon({
     id: 'butcherCleaver',
-    name: 'Dao Chặt Thịt (+50% Crit)',
+    name: 'Dao Chặt Thịt',
     type: 'melee',
     range: 56,
     dmg: 1.60,

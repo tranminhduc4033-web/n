@@ -20,7 +20,7 @@
 
   Registry.registerSkill({
     id: 'clown',
-    name: 'Thằng Hề (Ảo Thuật Hoa)',
+    name: 'Thằng Hề',
     cat: 'advanced',
     mp: 0,
     cd: 999,
@@ -56,7 +56,7 @@
       d._clownMagicCd = Math.max(0, (d._clownMagicCd || 0) - dt);
       if (!d._clownTouched) d._clownTouched = new Set();
 
-      const untouched = all.filter(o => o !== fighter && !o.dead && !d._clownTouched.has(o.id));
+      const untouched = all.filter(o => o !== fighter && !o.dead && !Registry.isFriendly(fighter, o) && !d._clownTouched.has(o.id));
       if (untouched.length > 0 && fighter.stun <= 0 && fighter.absoluteStunTimer <= 0) {
         d._clownHopSelfCd = Math.max(0, (d._clownHopSelfCd || 0) - dt);
         if (d._clownHopSelfCd <= 0 && fighter.isGrounded()) {

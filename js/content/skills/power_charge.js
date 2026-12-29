@@ -8,7 +8,7 @@
 
   Registry.registerSkill({
     id: 'powerCharge',
-    name: 'Gồng Sức Mạnh (+0.2×/lần)',
+    name: 'Gồng Sức Mạnh',
     cat: 'advanced',
     mp: 0,
     cd: 8.0,

@@ -74,7 +74,7 @@
 
   Registry.registerWeapon({
     id: 'silverPistol',
-    name: 'Lục Bạc (Bắn Bay Chi Sói)',
+    name: 'Lục Bạc',
     type: 'ranged',
     range: 480,
     dmg: 1.15,

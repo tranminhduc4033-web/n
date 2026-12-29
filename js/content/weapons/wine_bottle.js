@@ -83,7 +83,7 @@
 
   Registry.registerWeapon({
     id: 'wineBottle',
-    name: 'Chai Rượu (Say · Vỡ Chai)',
+    name: 'Chai Rượu',
     type: 'melee',
     range: 42,
     dmg: 1.25,

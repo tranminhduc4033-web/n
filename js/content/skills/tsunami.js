@@ -8,7 +8,7 @@
 
   Registry.registerSkill({
     id: 'tsunami',
-    name: 'Sóng Thần (Ướt 10s)',
+    name: 'Sóng Thần',
     cat: 'advanced',
     mp: 24,
     cd: 14.0,

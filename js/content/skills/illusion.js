@@ -54,7 +54,7 @@
 
   Registry.registerSkill({
     id: 'illusion',
-    name: 'Ảo Giác (-99% CX · Đấm Gió)',
+    name: 'Ảo Giác',
     cat: 'advanced',
     mp: 22,
     cd: 11.0,

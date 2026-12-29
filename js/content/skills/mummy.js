@@ -32,7 +32,7 @@
 
   Registry.registerSkill({
     id: 'mummy',
-    name: 'Xác Ướp (Tái Sinh · Sợ Lửa)',
+    name: 'Xác Ướp',
     cat: 'basic',
     group: 'transform',
     mp: 0,
@@ -78,6 +78,11 @@
           d._mummyWaiting = false;
           d._mummyRevived = true;
           f.dead = false; f.stun = 0; f.state = 'RUN';
+          f.pixelTimer = 0; f.pixelHp = 0;
+          f.freezeTimer = 0; f.netTimer = 0; f.vineTimer = 0;
+          f.webSnaredTimer = 0; f.pinnedWallTimer = 0; f.absoluteStunTimer = 0;
+          if (f.inCocoon) { f.inCocoon.life = 0; f.inCocoon = null; }
+          if (f.inIronMaiden) { f.inIronMaiden.life = 0; f.inIronMaiden = null; }
           for (const p of Object.values(f.parts)) { p.hp = Math.round(p.max * 0.45); p.broken = false; }
           f.hp = Math.max(1, Math.round(f.totalHp()));
           f.displayHp = f.hp;

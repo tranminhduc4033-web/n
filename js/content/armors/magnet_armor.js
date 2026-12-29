@@ -106,7 +106,7 @@
         for (const o of all) {
           if (o === fighter || o.dead || (o.pluginData._magStealBackCd || 0) > 0) continue;
           if (dist(o.hip.x, o.hip.y, fighter.hip.x, fighter.hip.y) < 56 * Math.max(o.scale, fighter.scale)) {
-            if (orbW.length && o.weaponId === 'none' && o.canUse('rArm')) {
+            if (orbW.length && o.weaponId === 'none' && o.canUse('rArm') && Registry.canPickupWeapon(o)) {
               const wObj = orbW.pop();
               o.weaponId = wObj.id;
               o.divineShieldActive = (wObj.id === 'divineShield');
@@ -117,8 +117,8 @@
             }
             if (orbA.length && !o.skills.has('plantMan')) {
               const idx = orbA.findIndex(a => o.armor[a.pk].id === 'none' || o.armor[a.pk].dur <= 0);
-              const pickIdx = idx >= 0 ? idx : 0;
-              const aObj = orbA.splice(pickIdx, 1)[0];
+              if (idx < 0) continue;
+              const aObj = orbA.splice(idx, 1)[0];
               o.armor[aObj.pk] = { id: aObj.id, dur: aObj.dur, maxDur: aObj.maxDur, assembled: true, crits: 0, timer: 0 };
               o.pluginData._magStealBackCd = 2.0;
               spawnPopup(o.head.x, o.head.y - 24, `LẤY LẠI GIÁP ${PART_LABELS[aObj.pk].toUpperCase()}!`, '#7dd3fc', 12);

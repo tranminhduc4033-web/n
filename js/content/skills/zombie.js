@@ -25,7 +25,7 @@
 
   Registry.registerSkill({
     id: 'zombie',
-    name: 'Zombie (Trâu ×5 · Lây 20%)',
+    name: 'Zombie',
     cat: 'evolution',
     mp: 0,
     cd: 999,

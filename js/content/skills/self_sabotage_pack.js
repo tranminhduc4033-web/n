@@ -7,7 +7,7 @@
   // 1. Hắt Xì Bay Ngược (-15đ)
   Registry.registerSkill({
     id: 'sneeze',
-    name: 'Hắt Xì Bay Ngược (-15đ)',
+    name: 'Hắt Xì Bay Ngược',
     cat: 'basic',
     group: 'weird',
     mp: 0,
@@ -38,7 +38,7 @@
   // 2. Tay Bơ Tuột Đồ (-20đ)
   Registry.registerSkill({
     id: 'butterHands',
-    name: 'Tay Bơ Tuột Đồ (-20đ)',
+    name: 'Tay Bơ Tuột Đồ',
     cat: 'basic',
     group: 'weird',
     mp: 0,
@@ -70,7 +70,7 @@
   // 3. Rối Loạn Tiền Đình (-20đ)
   Registry.registerSkill({
     id: 'vertigo',
-    name: 'Rối Loạn Tiền Đình (-20đ)',
+    name: 'Rối Loạn Tiền Đình',
     cat: 'basic',
     group: 'weird',
     mp: 0,
@@ -110,7 +110,7 @@
   // 4. Đầu Bóng Bay (-30đ)
   Registry.registerSkill({
     id: 'balloonHead',
-    name: 'Đầu Bóng Bay (-30đ)',
+    name: 'Đầu Bóng Bay',
     cat: 'basic',
     group: 'weird',
     mp: 0,
@@ -150,7 +150,7 @@
   // 5. Đeo Bom Xịt (-35đ)
   Registry.registerSkill({
     id: 'fragileBack',
-    name: 'Đeo Bom Xịt (-35đ)',
+    name: 'Đeo Bom Xịt',
     cat: 'basic',
     group: 'weird',
     mp: 0,
@@ -205,7 +205,7 @@
   // 6. Bệnh Ngủ Gật (-20đ) — Không dùng sleepTimer gốc để tránh tự hồi +50% HP
   Registry.registerSkill({
     id: 'narcolepsy',
-    name: 'Bệnh Ngủ Gật (-20đ)',
+    name: 'Bệnh Ngủ Gật',
     cat: 'basic',
     group: 'weird',
     mp: 0,
@@ -264,7 +264,7 @@
   // 7. Xương Thủy Tinh (-100đ)
   Registry.registerSkill({
     id: 'brittleBones',
-    name: 'Xương Thủy Tinh (-100đ)',
+    name: 'Xương Thủy Tinh',
     cat: 'basic',
     group: 'weird',
     mp: 0,
@@ -299,7 +299,7 @@
   // 8. Giao Ước Huyết Tế (-150đ)
   Registry.registerSkill({
     id: 'selfBleed',
-    name: 'Giao Ước Huyết Tế (-150đ)',
+    name: 'Giao Ước Huyết Tế',
     cat: 'basic',
     group: 'weird',
     mp: 0,

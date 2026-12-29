@@ -3,7 +3,7 @@
 (() => {
   Registry.registerWeapon({
     id: 'cavemanClub',
-    name: 'Chùy Tiền Sử (Choáng · Đuốc)',
+    name: 'Chùy Tiền Sử',
     type: 'melee',
     range: 60,
     dmg: 1.68,

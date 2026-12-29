@@ -6,7 +6,7 @@
 (() => {
   Registry.registerSkill({
     id: 'ironBody',
-    name: 'Người Sắt (×4 Thủ · Miễn CC)',
+    name: 'Người Sắt',
     cat: 'advanced',
     mp: 0,
     cd: 999,

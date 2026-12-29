@@ -6,7 +6,7 @@
 (() => {
   Registry.registerSkill({
     id: 'motorbike',
-    name: 'Xe Máy Phóng Lợn (100% Crit)',
+    name: 'Xe Máy Phóng Lợn',
     cat: 'advanced',
     mp: 24,
     cd: 14.0,
@@ -86,12 +86,11 @@
         if (o === fighter || o.dead || Registry.isFriendly(fighter, o)) continue;
         if ((m.hitCd[o.id] || 0) <= 0 && dist(m.x + m.dir * 38, m.y - 16, o.chest.x, o.chest.y) < 62 * o.scale) {
           m.hitCd[o.id] = 0.48;
-          dealDamage(fighter, o, fighter.stat('damage') * 1.45, o.chest.x, o.chest.y, m.dir * 18, -11, true, 'slashCrit', 'PHÓNG LỢN CRIT!', 'torso', true, true, false, true);
-          if (!isGodLike(o)) { o.bleedTimer = Math.max(o.bleedTimer, 3.0); o.bleedOwner = fighter; }
+          if (dealDamage(fighter, o, fighter.stat('damage') * 1.45, o.chest.x, o.chest.y, m.dir * 18, -11, true, 'slashCrit', 'PHÓNG LỢN CRIT!', 'torso', true, true, false, true) && !o.dead && !isGodLike(o)) { o.bleedTimer = Math.max(o.bleedTimer, 3.0); o.bleedOwner = fighter; }
         }
       }
       for (const pt of Registry.getActivePets()) {
-        if (pt.owner !== fighter && !pt.dead && (m.hitCd['p' + pt.id] || 0) <= 0 && dist(m.x + m.dir * 38, m.y - 16, pt.x, pt.y) < 70) {
+        if (pt.owner !== fighter && !Registry.isFriendly(fighter, pt.owner) && !pt.dead && (m.hitCd['p' + pt.id] || 0) <= 0 && dist(m.x + m.dir * 38, m.y - 16, pt.x, pt.y) < 70) {
           m.hitCd['p' + pt.id] = 0.48;
           if (typeof pt.takeDamage === 'function') pt.takeDamage(fighter.stat('damage') * 1.6, fighter, pt.x, pt.y, true);
         }

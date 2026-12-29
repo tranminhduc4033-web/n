@@ -14,7 +14,7 @@
 
   Registry.registerWeapon({
     id: 'starLantern',
-    name: 'Đèn Ông Sao (Làm Màu)',
+    name: 'Đèn Ông Sao',
     type: 'ranged',
     range: 999,
     dmg: 0,

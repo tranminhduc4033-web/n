@@ -6,7 +6,7 @@
 (() => {
   Registry.registerWeapon({
     id: 'giantCleaver',
-    name: 'Phóng Lợn (Chảy máu)',
+    name: 'Phóng Lợn',
     type: 'melee',
     range: 112,
     dmg: 0.92,

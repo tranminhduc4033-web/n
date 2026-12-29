@@ -43,7 +43,7 @@
 
   Registry.registerSkill({
     id: 'snowman',
-    name: 'Người Tuyết (5 Cầu → Đóng Băng)',
+    name: 'Người Tuyết',
     cat: 'basic',
     group: 'summon',
     mp: 0,

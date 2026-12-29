@@ -91,7 +91,7 @@
 
   Registry.registerSkill({
     id: 'raptor',
-    name: 'Triệu hồi Raptor (1.25× HP)',
+    name: 'Triệu hồi Raptor',
     cat: 'evolution',
     mp: 0,
     cd: 999,

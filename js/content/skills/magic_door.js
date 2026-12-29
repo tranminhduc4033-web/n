@@ -8,7 +8,7 @@
 
   Registry.registerSkill({
     id: 'magicDoor',
-    name: 'Cửa Thần Kỳ (Dịch Chuyển)',
+    name: 'Cửa Thần Kỳ',
     cat: 'basic',
     mp: 18,
     cd: 14.0,

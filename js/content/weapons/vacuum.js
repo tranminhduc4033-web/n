@@ -6,7 +6,7 @@
 (() => {
   Registry.registerWeapon({
     id: 'vacuum',
-    name: 'Máy Hút Bụi (0 Dame)',
+    name: 'Máy Hút Bụi',
     type: 'ranged',
     range: 270,
     dmg: 0,

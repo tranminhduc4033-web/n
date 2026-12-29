@@ -5,7 +5,7 @@
 
   Registry.registerSkill({
     id: 'voodooLink',
-    name: 'Dây Thế Thân (Chia 50% Dame)',
+    name: 'Dây Thế Thân',
     cat: 'basic',
     mp: 20,
     cd: 13.0,

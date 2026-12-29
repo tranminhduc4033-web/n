@@ -39,7 +39,7 @@
 
   Registry.registerSkill({
     id: 'gravityFlip',
-    name: 'Đảo Ngược Trọng Lực (2.4s)',
+    name: 'Đảo Ngược Trọng Lực',
     cat: 'basic',
     mp: 22,
     cd: 11.0,

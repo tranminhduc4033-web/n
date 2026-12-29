@@ -18,7 +18,7 @@
 
   Registry.registerSkill({
     id: 'limbTransplant',
-    name: 'Ghép Chi (Cướp Tay/Chân)',
+    name: 'Ghép Chi',
     cat: 'basic',
     mp: 0,
     cd: 999,
@@ -29,7 +29,7 @@
       const broken = LIMBS.find(pk => fighter.parts[pk].broken);
       if (!broken) return;
       for (const o of all) {
-        if (o === fighter || !o.dead || o.corpseEaten || o.voidDead) continue;
+        if (o === fighter || !o.dead || o.corpseEaten || o.voidDead || o.godWaiting || o.trueGodWaiting || o.evilWaiting || o.bloodGodWaiting || o.portalGodWaiting || Registry.isWaitingRevive(o)) continue;
         if (!o.eatenParts[broken] && dist(fighter.hip.x, fighter.hip.y, o.hip.x, o.hip.y) < 75 * fighter.scale) {
           o.eatenParts[broken] = true;
           graftLimb(fighter, broken);
@@ -40,7 +40,7 @@
     onHit(atk, tgt, dmg, info) {
       if (!atk || !atk.skills || !atk.skills.has('limbTransplant') || !tgt || tgt.dead || info.isDot || !info.isMeleeBody) return;
       const broken = LIMBS.find(pk => atk.parts[pk].broken);
-      if (broken && !tgt.parts[broken].broken && !isGodLike(tgt) && Math.random() < 0.45) {
+      if (broken && tgt.pixelTimer <= 0 && !tgt.parts[broken].broken && !isGodLike(tgt) && Math.random() < 0.45) {
         tgt.parts[broken].hp = 0;
         tgt.parts[broken].broken = true;
         tgt.hp = Math.max(0, Math.round(tgt.totalHp()));

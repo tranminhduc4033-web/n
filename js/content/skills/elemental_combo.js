@@ -65,7 +65,7 @@
   // 1. Mây Độc (Đốt nổ khi gặp Lửa · Trôi theo Gió)
   Registry.registerSkill({
     id: 'poisonCloud',
-    name: 'Mây Độc (Nổ Gặp Lửa · Trôi Gió)',
+    name: 'Mây Độc',
     cat: 'advanced',
     group: 'elemental',
     mp: 24,
@@ -140,7 +140,7 @@
   // 2. Địa Chấn (Hất tung mặt đất · Phá Giáp/Băng)
   Registry.registerSkill({
     id: 'earthQuake',
-    name: 'Địa Chấn (Hất Tung Mặt Đất)',
+    name: 'Địa Chấn',
     cat: 'advanced',
     group: 'elemental',
     mp: 26,

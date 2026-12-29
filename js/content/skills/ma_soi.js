@@ -20,7 +20,7 @@
 
   Registry.registerSkill({
     id: 'maSoi',
-    name: 'Ma Sói (Trăng Tròn · Săn Máu)',
+    name: 'Ma Sói',
     cat: 'evolution',
     group: 'transform',
     mp: 0,

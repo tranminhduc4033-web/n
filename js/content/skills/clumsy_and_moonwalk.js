@@ -6,7 +6,7 @@
 (() => {
   Registry.registerSkill({
     id: 'tripGrass',
-    name: 'Vấp Cỏ (Tự Ngã · Quê)',
+    name: 'Vấp Cỏ',
     cat: 'basic',
     group: 'weird',
     mp: 0,
@@ -41,7 +41,7 @@
 
   Registry.registerSkill({
     id: 'moonwalk',
-    name: 'Moonwalk (Đi Lùi Ngầu)',
+    name: 'Moonwalk',
     cat: 'basic',
     group: 'weird',
     mp: 0,

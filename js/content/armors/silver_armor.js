@@ -23,7 +23,7 @@
 
   Registry.registerArmor({
     id: 'silverArmor',
-    name: 'Giáp Bạc (Kháng Hiệu Ứng · Sói)',
+    name: 'Giáp Bạc',
     parts: PART_KEYS,
     dur: 18,
     dmgRed: 0.42,

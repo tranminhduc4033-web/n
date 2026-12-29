@@ -17,6 +17,13 @@
       f.parts[pk].hp = Math.max(f.parts[pk].hp, snap.parts[pk].hp);
       if (snap.parts[pk].hp > 0) f.parts[pk].broken = snap.parts[pk].broken;
     }
+    for (const vital of ['head', 'torso']) {
+      if (f.parts[vital].hp <= 0) {
+        f.parts[vital].hp = Math.max(1, Math.round(f.parts[vital].max * 0.25));
+        f.parts[vital].broken = false;
+      }
+    }
+    f.unyieldingActive = false;
     f.hp = Math.max(1, Math.round(f.totalHp()));
     f.displayHp = f.hp;
     f.invulnTimer = Math.max(f.invulnTimer, 0.8);
@@ -31,7 +38,7 @@
 
   Registry.registerSkill({
     id: 'timeRewind',
-    name: 'Tua Ngược Thời Gian (4s Trước)',
+    name: 'Tua Ngược Thời Gian',
     cat: 'advanced',
     mp: 28,
     cd: 18.0,

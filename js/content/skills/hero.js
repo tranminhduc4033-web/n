@@ -8,7 +8,7 @@
 
   Registry.registerSkill({
     id: 'hero',
-    name: 'Anh Hùng (Vinh Quang)',
+    name: 'Anh Hùng',
     cat: 'evolution',
     mp: 0,
     cd: 999,

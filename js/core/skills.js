@@ -133,6 +133,7 @@ function dealDamage(atk, def, rawDmg, ix, iy, kbx, kby, heavy = false, sfx = 'hi
     spawnSparks(ix, iy, def.facing, -0.5, '#fef08a', 14, 11);
     spawnPopup(def.head.x, def.head.y - 28, def.weakPointReady ? 'NGHỊCH THIÊN — ĐIỂM YẾU!' : 'NGHỊCH THIÊN!', '#fef08a', 15);
     playSFX('parry');
+    Registry.runOnBlock(def, atk, 'defy');
     return false;
   }
 
@@ -147,6 +148,7 @@ function dealDamage(atk, def, rawDmg, ix, iy, kbx, kby, heavy = false, sfx = 'hi
     if (def.matchStats) def.matchStats.dodges++;
     def.pushAfterimage(0.32);
     spawnPopup(def.head.x, def.head.y - 24, 'ĐE DỌA (NÉ)!', '#c084fc', 12);
+    Registry.runOnDodge(def, atk);
     return false;
   }
 
@@ -169,7 +171,7 @@ function dealDamage(atk, def, rawDmg, ix, iy, kbx, kby, heavy = false, sfx = 'hi
     def.evilBlockPos.y = def.chest.y + (dy / l) * Math.min(68 * def.scale, l);
     def.evilBlockTimer = 0.42;
     spawnRing(def.evilBlockPos.x, def.evilBlockPos.y, '#e879f9', 48, 5);
-    spawnPopup(def.head.x, def.head.y - 24, 'XÚC TU CHẮN!', '#c084fc', 12); playSFX('block'); return false;
+    spawnPopup(def.head.x, def.head.y - 24, 'XÚC TU CHẮN!', '#c084fc', 12); playSFX('block'); Registry.runOnBlock(def, atk, 'evilTentacle'); return false;
   }
 
   // Thánh Kiếm đỡ
@@ -177,13 +179,13 @@ function dealDamage(atk, def, rawDmg, ix, iy, kbx, kby, heavy = false, sfx = 'hi
     const wt = def.getWeaponTip();
     if (wt && distToSeg(ix, iy, wt.baseX, wt.baseY, wt.x, wt.y) < 26) {
       spawnSparks(ix, iy, def.facing, -1, '#fef08a', 12, 10);
-      spawnPopup(def.rHand.x, def.rHand.y - 26, 'THÁNH KIẾM ĐỠ!', '#fef08a', 13); playSFX('parry'); return false;
+      spawnPopup(def.rHand.x, def.rHand.y - 26, 'THÁNH KIẾM ĐỠ!', '#fef08a', 13); playSFX('parry'); Registry.runOnBlock(def, atk, 'holySword'); return false;
     }
   }
 
   // Khiên năng lượng
   if (!pierceAll && !isBloodSkill && !isDot && def.shieldTimer > 0) {
-    spawnRing(def.chest.x, def.chest.y, '#38bdf8', 48, 3); playSFX('block'); return false;
+    spawnRing(def.chest.x, def.chest.y, '#38bdf8', 48, 3); playSFX('block'); Registry.runOnBlock(def, atk, 'shieldTimer'); return false;
   }
 
   // Cơ chế NÉ THỤ ĐỘNG
@@ -195,6 +197,7 @@ function dealDamage(atk, def, rawDmg, ix, iy, kbx, kby, heavy = false, sfx = 'hi
       for (const n of def.nodes) addV(n, dd * 5, -1.5);
       def.pushAfterimage(0.32);
       spawnPopup(def.head.x, def.head.y - 22, def.skills.has('superLuck') ? 'SIÊU MAY MẮN!' : 'NÉ!', '#bae6fd', 12);
+      Registry.runOnDodge(def, atk);
       return false;
     }
   }
@@ -210,7 +213,7 @@ function dealDamage(atk, def, rawDmg, ix, iy, kbx, kby, heavy = false, sfx = 'hi
     const inFront = def.facing === (atk.hip.x >= def.hip.x ? 1 : -1), inY = Math.abs(iy - def.rHand.y) < 42 * def.scale;
     if (inFront && inY) {
       spawnSparks(def.rHand.x + def.facing * 14, iy, def.facing, 0, '#38bdf8', 10, 9);
-      spawnPopup(def.rHand.x, def.rHand.y - 26, 'CHẮN 100%!', '#38bdf8', 12); playSFX('block'); return false;
+      spawnPopup(def.rHand.x, def.rHand.y - 26, 'CHẮN 100%!', '#38bdf8', 12); playSFX('block'); Registry.runOnBlock(def, atk, 'shield'); return false;
     }
   }
 
@@ -244,6 +247,7 @@ function dealDamage(atk, def, rawDmg, ix, iy, kbx, kby, heavy = false, sfx = 'hi
     spawnArmorShards(def.chest.x, def.chest.y, '#fef08a', 12);
     spawnPopup(def.head.x, def.head.y - 28, 'VỠ KHIÊN THÁNH CUNG!', '#fde047', 14);
     playSFX('armorBreak');
+    Registry.runOnBlock(def, atk, 'divineBowShield');
     return false;
   }
 
@@ -261,6 +265,7 @@ function dealDamage(atk, def, rawDmg, ix, iy, kbx, kby, heavy = false, sfx = 'hi
       spawnPopup(def.head.x, def.head.y - 24, 'THÁNH THUẪN CHẮN!', '#fde047', 12);
       playSFX('block');
     }
+    Registry.runOnBlock(def, atk, 'divineShield');
     return false;
   }
 
@@ -305,7 +310,14 @@ function dealDamage(atk, def, rawDmg, ix, iy, kbx, kby, heavy = false, sfx = 'hi
           else { atk.parts.torso.hp = Math.max(1, atk.parts.torso.hp - refDmg); atk.hp = Math.round(atk.totalHp()); }
           spawnDmg(atk.chest.x, atk.chest.y - 10, refDmg, '#86efac', false);
         }
-        if (aDef.bouncy && atk && !atk.dead) { const nx = atk.hip.x >= def.hip.x ? 1 : -1; for (const n of atk.nodes) addV(n, nx * 26, -12); playSFX('boing'); spawnPopup(atk.head.x, atk.head.y - 24, 'BOING!', '#4ade80', 14); }
+        if (aDef.bouncy && atk && !atk.dead) {
+          const nx = atk.hip.x >= def.hip.x ? 1 : -1;
+          for (const n of atk.nodes) {
+            addV(n, nx * 26, -8.5);
+            if (n.y - n.oy < -8.5) n.oy = n.y + 8.5;
+          }
+          playSFX('boing'); spawnPopup(atk.head.x, atk.head.y - 24, 'BOING!', '#4ade80', 14);
+        }
         ar.dur -= crit ? 1.0 : (sfx === 'chainsaw' ? 0.14 : 0.35);
         if (aDef.absorbPhys && isPhysical) { dmg = 0; spawnSparks(ix, iy, 0, -1, '#7dd3fc', 8, 8); spawnPopup(ix, iy - 14, 'HẤP THỤ!', '#7dd3fc', 11); playSFX('armor'); }
         else { dmg = Math.max(1, dmg * (1 - aDef.dmgRed)); if (sfx !== 'chainsaw') playSFX('armor'); }
@@ -405,8 +417,14 @@ function dealDamage(atk, def, rawDmg, ix, iy, kbx, kby, heavy = false, sfx = 'hi
     const kbM = 1 - def.stat('kbResist') / 100, tenM = 1 - def.stat('tenacity') / 100;
     if (!isGodLike(def) && !minorImmune && sfx !== 'chainsaw') def.stun = Math.max(def.stun, (heavy ? 0.34 : 0.16) * tenM);
     if (!def.ridingDragon) {
-      if (timeStopTimer > 0 && timeStopOwner && def !== timeStopOwner && !isGodLike(def)) { def.pendingTimeVel.x += kbx * kbM * 0.9; def.pendingTimeVel.y += kby * kbM * 0.9; }
-      else for (const n of def.nodes) addV(n, kbx * kbM * 0.65, kby * kbM * 0.65);
+      if (timeStopTimer > 0 && timeStopOwner && def !== timeStopOwner && !isGodLike(def)) {
+        def.pendingTimeVel.x += kbx * kbM * 0.9;
+        def.pendingTimeVel.y += kby * kbM * 0.9;
+        if (def.weaponId === 'none') def.pendingTimeVel.y = Math.max(-8.0, def.pendingTimeVel.y);
+      } else for (const n of def.nodes) {
+        addV(n, kbx * kbM * 0.65, kby * kbM * 0.65);
+        if (def.weaponId === 'none' && n.y - n.oy < -8.0) n.oy = n.y + 8.0;
+      }
     }
     if (popup) spawnPopup(def.head.x, def.head.y - 22, popup, '#fde047', heavy ? 15 : 13);
     spawnSparks(ix, iy, kbx >= 0 ? 1 : -1, -0.3, crit ? '#fde047' : (atk ? atk.accent : '#fff'), heavy ? 14 : (sfx === 'chainsaw' ? 4 : 8), heavy ? 10 : 7);
@@ -414,7 +432,7 @@ function dealDamage(atk, def, rawDmg, ix, iy, kbx, kby, heavy = false, sfx = 'hi
     if (dmg > 0) playSFX(sfx, heavy ? 1.3 : 0.95);
     if (dmg > 0) def.tryTriggerDragonCall();
   }
-  if (dmg > 0) Registry.runOnHit(atk, def, dmg, { ix, iy, heavy, sfx, isMeleeBody, isDot, partKey, crit, pierceAll, isBloodSkill });
+  if (dmg > 0) Registry.runOnHit(atk, def, dmg, { ix, iy, heavy, sfx, isMeleeBody, isDot, partKey, crit, ignoreArmor, pierceAll, isBloodSkill });
   checkDeathOrAnime(def, pierceAll);
   return true;
 }
@@ -613,10 +631,12 @@ function checkMelee(atk, def) {
 
   if (!info.ignoreArmor && !info.bloodSkill && def.state === 'BLOCK' && def.facing === -nx && def.stun <= 0 && info.kind !== 'trip' && !atk.assassinStealth && !def.bloodGodActive) {
     if (def.guardActiveTime < 0.22) {
+      Registry.runOnBlock(def, atk, 'parry');
       def.blockFlash = 1; if (!isGodLike(atk)) atk.stun = 0.44;
       for (const n of atk.nodes) addV(n, -nx * 10, -3.5);
       spawnRing(info.tip.x, info.tip.y, '#fde047', 66, 5); hitstop = 0.08; shake = 10; playSFX('parry'); return;
     }
+    Registry.runOnBlock(def, atk, 'block');
     def.posture -= info.heavy ? 36 : 20; def.blockFlash = 1;
     if (def.posture <= 0) { def.posture = 100; def.state = 'RUN'; if (!isGodLike(def)) def.stun = 0.72; spawnRing(def.chest.x, def.chest.y, '#fb7185', 74, 5); hitstop = 0.06; shake = 9; playSFX('clash'); }
     else { spawnSparks(info.tip.x, info.tip.y, nx, -0.3, '#fde047', 10, 8); hitstop = 0.04; shake = Math.max(shake, 5); playSFX('block'); }
@@ -643,7 +663,7 @@ function checkMelee(atk, def) {
   else if (info.kind === 'slipper') { popup = 'BẸP!'; sfx = 'slipper'; addV(def.head, nx * 18, -7); }
   else if (info.kind === 'pan') { popup = 'BOONG!'; sfx = 'pan'; addV(def.head, nx * 18, -8); }
   else if (info.kind === 'headbutt') { popup = 'CỤNG ĐẦU!'; if (!isGodLike(def)) def.stun = 0.72; addV(atk.chest, -nx * 7, -2); }
-  else if (info.kind === 'launchUpper') { popup = 'MÓC NGƯỢC!'; kbx = nx * 5; kby = -22; }
+  else if (info.kind === 'launchUpper') { popup = 'MÓC NGƯỢC!'; kbx = nx * 5; kby = -12; }
   else if (info.kind === 'scythe') { kbx = -nx * 9; popup = 'MÓC!'; }
   else if (info.kind === 'spear') { popup = 'CHỌC NHẤC!'; kbx = nx * 4; kby = -19; }
   else if (info.kind === 'trip') { popup = 'VẤP!'; addV(def.lFoot, -nx * 10, -4); addV(def.rFoot, -nx * 10, -4); addV(def.head, nx * 9, 8); if (!isGodLike(def)) def.stun = 0.55; }
@@ -662,15 +682,30 @@ function separateBodies() {
       if (a.dead || b.dead || a.ridingDragon || b.ridingDragon || linked(a, b) || linked(b, a)) continue;
       if (Math.abs(a.hip.y - b.hip.y) > 72 * Math.max(a.scale, b.scale)) continue;
       let dx = b.hip.x - a.hip.x; const md = 16 * (a.scale + b.scale);
-      if (Math.abs(dx) < md) { if (Math.abs(dx) < 0.5) dx = (a.id < b.id ? 1 : -1) * 0.5; const dir = Math.sign(dx), push = (md - Math.abs(dx)) * 0.28; a.hip.x -= dir * push; b.hip.x += dir * push; }
+      if (Math.abs(dx) < md) {
+        if (Math.abs(dx) < 0.5) dx = (a.id < b.id ? 1 : -1) * 0.5;
+        const push = (md - Math.abs(dx)) * 0.28;
+        const leftCrowded = Math.min(a.hip.x, b.hip.x) - WALL_L < md * 1.25;
+        const rightCrowded = WALL_R - Math.max(a.hip.x, b.hip.x) < md * 1.25;
+        if (leftCrowded) {
+          const outer = a.hip.x < b.hip.x ? a : b, inner = outer === a ? b : a;
+          outer.hip.x += push * 1.5; inner.hip.x += push * 0.5;
+        } else if (rightCrowded) {
+          const outer = a.hip.x > b.hip.x ? a : b, inner = outer === a ? b : a;
+          outer.hip.x -= push * 1.5; inner.hip.x -= push * 0.5;
+        } else {
+          const dir = Math.sign(dx); a.hip.x -= dir * push; b.hip.x += dir * push;
+        }
+      }
     }
   }
 }
 
 function explodeAt(x, y, owner, r, dmg, kb, color = '#fb923c', isFire = false) {
+  const hit = new Set();
   if (isFire) igniteWebsAndCocoonsAt(x, y, r, owner);
   damageTilesAt(x, y, r * 0.95, Math.max(850, dmg * 25));
-  for (const coc of cocoons) if (dist(x, y, coc.x, coc.y) < r + 24) coc.hitCount += 6;
+  for (const coc of cocoons) if (!Registry.isFriendly(owner, coc.owner) && dist(x, y, coc.x, coc.y) < r + 24) coc.hitCount += 6;
   addDecal(x, FLOOR - 2, 'scorch', r * 0.42);
   spawnRing(x, y, color, r, 8); spawnParts(x, y, color, 28, 13, 30, 5);
   playSFX('explode'); shake = Math.max(shake, 16); flashAlpha = 0.28;
@@ -679,8 +714,10 @@ function explodeAt(x, y, owner, r, dmg, kb, color = '#fb923c', isFire = false) {
       const dx = f.hip.x - x, dy = f.hip.y - y, d = Math.hypot(dx, dy) || 1;
       if (d < r) {
         const m = 1 - (d / r) * 0.65;
-        if (isFire && !isGodLike(f)) { f.burnTimer = Math.max(f.burnTimer, 2.2); f.burnOwner = owner; }
-        dealDamage(owner, f, dmg * m, f.chest.x, f.chest.y, (dx / d) * kb * m, (dy / d) * kb * m - 6, true, 'hit', null, null, false);
+        if (dealDamage(owner, f, dmg * m, f.chest.x, f.chest.y, (dx / d) * kb * m, (dy / d) * kb * m - 6, true, 'hit', null, null, false)) {
+          hit.add(f);
+          if (isFire && !isGodLike(f) && !f.dead) { f.burnTimer = Math.max(f.burnTimer, 2.2); f.burnOwner = owner; }
+        }
       }
     }
   }
@@ -691,6 +728,7 @@ function explodeAt(x, y, owner, r, dmg, kb, color = '#fb923c', isFire = false) {
     }
   }
   for (const dw of droppedWeapons) { const dx = dw.x - x, dy = dw.y - y, d = Math.hypot(dx, dy) || 1; if (d < r) { dw.vx += (dx / d) * 12; dw.vy += (dy / d) * 10 - 5; dw.vrot += rand(-0.3, 0.3); } }
+  return hit;
 }
 
 Fighter.prototype.spendBloodCost = function(cost) {
@@ -926,6 +964,7 @@ Fighter.prototype.executeSkill = function(sk, opp, all) {
     const worn = PART_KEYS.filter(k => opp.armor[k].id !== 'none' && opp.armor[k].dur > 0);
     if (worn.length) {
       const pk = worn[Math.floor(Math.random() * worn.length)];
+      VFX.skill('stealArmor', { owner: this, victim: opp });
       this.armor[pk] = { ...opp.armor[pk], assembled: true };
       opp.armor[pk] = { id: 'none', dur: 0, maxDur: 0, assembled: true, crits: 0, timer: 0 };
       spawnPopup(this.head.x, this.head.y - 26, `CƯỚP GIÁP ${PART_LABELS[pk].toUpperCase()}!`, '#fde047', 13); playSFX('parry');
@@ -954,6 +993,7 @@ Fighter.prototype.executeSkill = function(sk, opp, all) {
     this.cryTimer = 1.5; if (!isProxy && !isGodLike(opp)) opp.confuseTimer = 1.5;
     spawnPopup(this.head.x, this.head.y - 24, 'HUHU 😭', '#38bdf8', 14);
   } else if (sk === 'stealWeapon') {
+    VFX.skill('stealWeapon', { owner: this, victim: opp });
     const st = opp.weaponId; opp.weaponId = 'none'; opp.weaponUpgraded = false; opp.divineShieldActive = false; this.weaponId = st;
     if (st === 'divineShield') this.divineShieldActive = true;
     spawnPopup(this.head.x, this.head.y - 24, `CƯỚP ${WMAP[st].name.toUpperCase()}!`, '#fde047', 13); playSFX('parry');
@@ -961,6 +1001,7 @@ Fighter.prototype.executeSkill = function(sk, opp, all) {
     opp.shrinkTimer = 6.5; spawnRing(opp.hip.x, opp.hip.y, '#c084fc', 55, 4);
     spawnPopup(opp.head.x, opp.head.y - 22, 'TÍ HON!', '#e9d5ff', 14); playSFX('timestop');
   } else if (sk === 'wallBreaker') {
+    VFX.skill('wallBreaker', { fighter: this, x: this.hip.x, y: this.hip.y, side: this.hip.x < W / 2 ? -1 : 1 });
     this.wallBreakStep = 1;
     this.wallBreakTarget = opp;
     this.wallBreakTimer = 0.85;
@@ -1002,10 +1043,11 @@ Fighter.prototype.executeSkill = function(sk, opp, all) {
     spawnRing(this.hip.x, this.hip.y, '#a78bfa', 260, 8);
     spawnPopup(this.head.x, this.head.y - 28, 'DỪNG THỜI GIAN (2s)!', '#e9d5ff', 17);
   } else if (sk === 'iceAge') {
+    VFX.skill('iceAge');
     playSFX('clash'); flashAlpha = 0.28; spawnRing(this.hip.x, this.hip.y, '#67e8f9', 360, 10);
     spawnPopup(this.head.x, this.head.y - 30, 'KỶ BĂNG HÀ!', '#cffafe', 18);
     for (const o of all) {
-      if (o !== this && !o.dead && !isGodLike(o) && !Registry.isFriendly(this, o)) { o.freezeTimer = 2.6; dealDamage(this, o, 5, o.chest.x, o.chest.y, 0, 0, false, 'block', null, 'torso', false, false, false, false, true); }
+      if (o !== this && !o.dead && !isGodLike(o) && !Registry.isFriendly(this, o)) { if (dealDamage(this, o, 5, o.chest.x, o.chest.y, 0, 0, false, 'block', null, 'torso', false, false, false, false, true) && !o.dead) o.freezeTimer = 2.6; }
     }
     for (const h of hazards) if (h.kind === 'firePuddle') { h.kind = 'glue'; h.life = Math.min(h.life, 4); }
   } else if (sk === 'telekinesis') {
@@ -1021,7 +1063,7 @@ Fighter.prototype.executeSkill = function(sk, opp, all) {
     const lx = opp.hip.x + (Math.random() < this.stat('accuracy') / 100 ? 0 : rand(-70, 70));
     lightnings.push({ x: lx, life: 0.34, owner: this }); playSFX('lightning'); shake = Math.max(shake, 10);
     addDecal(lx, FLOOR - 1, 'scorch', 18);
-    if (Math.abs(opp.hip.x - lx) < 55) { dealDamage(this, opp, this.stat('damage') * 1.45, opp.chest.x, opp.chest.y, rand(-4, 4), -6, false, 'hit', 'GIẬT!', 'torso', false); if (!isProxy && !isGodLike(opp)) opp.shockTimer = 0.5; }
+    if (Math.abs(opp.hip.x - lx) < 55) { if (dealDamage(this, opp, this.stat('damage') * 1.45, opp.chest.x, opp.chest.y, rand(-4, 4), -6, false, 'hit', 'GIẬT!', 'torso', false) && !opp.dead && !isProxy && !isGodLike(opp)) opp.shockTimer = 0.5; }
   } else if (sk === 'fireball') {
     const a = Math.atan2(opp.chest.y - this.chest.y, opp.chest.x - this.chest.x) + this.aimJ(0.32);
     projectiles.push({ kind: 'fireball', x: this.rHand.x, y: this.rHand.y, vx: Math.cos(a) * 12, vy: Math.sin(a) * 12, owner: this, life: 2.6, color: '#fb923c', r: 12, dmg: this.stat('damage') * 1.3 });
@@ -1029,18 +1071,23 @@ Fighter.prototype.executeSkill = function(sk, opp, all) {
     this.state = 'BEAM'; this.stateTimer = 0.7; this.beamCharge = 1;
     spawnPopup(this.head.x, this.head.y - 24, 'GỒNG...', '#38bdf8', 13);
   } else if (sk === 'blink') {
+    const oldX = this.hip.x, oldY = this.hip.y;
     spawnParts(this.hip.x, this.hip.y, this.color, 14, 7, 20, 4);
     const dx = clamp(opp.hip.x - (opp.facing || 1) * 52, WALL_L + 30, WALL_R - 30) - this.hip.x;
     this.shiftPosition(dx, (opp.hip.y - 6) - this.hip.y);
+    VFX.skill('blink', { x1: oldX, y1: oldY, x2: this.hip.x, y2: this.hip.y });
     spawnParts(this.hip.x, this.hip.y, this.accent, 14, 7, 20, 4);
     this.facing = opp.hip.x >= this.hip.x ? 1 : -1;
     spawnPopup(this.head.x, this.head.y - 18, 'BỤP!', '#e9d5ff', 13); this.startAttack('kick');
   } else if (sk === 'dashSlash') {
+    const oldX = this.hip.x, oldY = this.hip.y;
     const dir = opp.hip.x >= this.hip.x ? 1 : -1; this.facing = dir;
+    VFX.skill('dashSlash', { x1: oldX, y1: oldY, x2: opp.chest.x, y2: opp.chest.y });
     for (const n of this.nodes) addV(n, dir * 21, -2.5);
     this.startAttack('jab'); spawnPopup(this.hip.x, this.hip.y - 24, 'LƯỚT!', this.accent, 13);
   } else if (sk === 'swap' && notTrapped) {
     const ax = this.hip.x, ay = this.hip.y, bx = opp.hip.x, by = opp.hip.y;
+    VFX.skill('swap', { ax, ay, bx, by });
     this.shiftPosition(bx - ax, by - ay); opp.shiftPosition(ax - bx, ay - by);
     spawnRing(ax, ay, '#c084fc', 55, 4); spawnRing(bx, by, '#c084fc', 55, 4);
     spawnPopup((ax + bx) * 0.5, (ay + by) * 0.5 - 30, 'ĐỔI CHỖ!', '#e9d5ff', 13);
@@ -1051,7 +1098,10 @@ Fighter.prototype.executeSkill = function(sk, opp, all) {
   } else if (sk === 'collarCrit') {
     this.collarTarget = opp; this.collarTimer = 1.25; this.collarTick = 0.08; spawnPopup(this.hip.x, this.hip.y - 30, 'TÚM CỔ CRIT!', '#fb7185', 14);
   } else if (sk === 'obese') {
-    for (const n of this.nodes) addV(n, Math.sign(opp.hip.x - this.hip.x) * 8.5, -13);
+    for (const n of this.nodes) {
+      addV(n, Math.sign(opp.hip.x - this.hip.x) * 8.5, -8.5);
+      if (n.y - n.oy < -8.5) n.oy = n.y + 8.5;
+    }
     this.startAttack('obeseCrush'); spawnPopup(this.head.x, this.head.y - 26, 'ĐÈ BẸP!', '#fb923c', 15);
   } else if (sk === 'bite') {
     this.biteTarget = opp; this.biteTimer = 0.95; this.biteTick = 0.1;
@@ -1059,6 +1109,7 @@ Fighter.prototype.executeSkill = function(sk, opp, all) {
     spawnPopup(opp.head.x, opp.head.y - 22, 'NGOẠM +5% HP!', '#fb7185', 13);
   } else if (sk === 'taunt') {
     this.state = 'TAUNT'; this.stateTimer = 0.45;
+    VFX.skill('taunt', { fighter: this, target: opp });
     if (!isGodLike(opp)) opp.tiltTimer = 4.5;
     spawnPopup(this.head.x, this.head.y - 28, '#@$%!', '#fde047', 15);
     spawnPopup(opp.head.x, opp.head.y - 26, 'CAY CÚ (+36%/-67%)!', '#fb7185', 12);
@@ -1175,7 +1226,10 @@ Fighter.prototype.launchFromWall = function(opp, isA) {
   this.facing = opp.hip.x >= this.hip.x ? 1 : -1;
   const dx = opp.hip.x - this.hip.x, dy = opp.hip.y - this.hip.y, d = Math.hypot(dx, dy) || 1;
   const sp = isA ? 16.5 : 13;
-  for (const n of this.nodes) addV(n, (dx / d) * sp + inw * 2, (dy / d) * sp - 4);
+  for (const n of this.nodes) {
+    addV(n, (dx / d) * sp + inw * 2, (dy / d) * sp - 4);
+    if (n.y - n.oy < -8.5) n.oy = n.y + 8.5;
+  }
   spawnSparks(this.hip.x + this.wallSide * 18, this.hip.y, inw, -0.3, isA ? '#fde047' : '#e2e8f0', 12, 9);
   if (isA) { spawnRing(this.hip.x, this.hip.y, '#fde047', 65, 5); spawnPopup(this.head.x, this.head.y - 22, 'PHẢN CÔNG!', '#fde047', 16); this.startAttack('wallAmbush'); }
   else this.startAttack('dropKick');
@@ -1227,13 +1281,14 @@ Fighter.prototype.startAttack = function(type) {
 
 Fighter.prototype.pushAfterimage = function(alpha) {
   const aCap = gfxLevel === 0 ? 0 : (gfxLevel === 1 ? 6 : (gfxLevel === 3 ? 28 : 20));
-  if (aCap <= 0) return;
+  if (aCap <= 0 || Math.hypot(this.hip.x - this.hip.ox, this.hip.y - this.hip.oy) <= 5.5) return;
   while (afterimages.length >= aCap) {
     if (typeof freeAfterimage === 'function') freeAfterimage(afterimages[0]);
     afterimages.shift();
   }
   const a = allocAfterimage();
-  a.alpha = alpha;
+  a.alpha = Math.min(0.18, alpha);
+  a.scale = this.scale;
   a.color = this.defyDashTimer > 0 ? '#fef08a'
     : (this.portalGodActive ? '#38bdf8'
       : (this.bloodGodActive ? '#991b1b'

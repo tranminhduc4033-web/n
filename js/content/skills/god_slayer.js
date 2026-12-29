@@ -5,7 +5,7 @@
 // ================================================================
 (() => {
   function enemyGods(self) {
-    return fighters.filter(o => o !== self && !o.dead && isGodLike(o));
+    return fighters.filter(o => o !== self && !o.dead && isGodLike(o) && !Registry.isFriendly(self, o));
   }
 
   Registry.registerSkill({
@@ -15,7 +15,7 @@
       fighter.skills.delete('apostle');
       for (const g of GOD_SKILLS) fighter.skills.delete(g);
     },
-    name: 'Sát Thần (Khắc Chế Thần)',
+    name: 'Sát Thần',
     cat: 'evolution',
     mp: 0,
     cd: 999,

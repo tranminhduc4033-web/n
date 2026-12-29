@@ -39,7 +39,7 @@ const Registry = {
     const hookNames = [
       'onStartMatch', 'onInitFighter', 'onCalcStat', 'onCalcScale',
       'onUpdateAI', 'onUpdatePassive', 'onApplyRagdoll', 'onAttackSwing',
-      'onPickHitPart', 'onIncomingDamage', 'onHit', 'onKill', 'onDeath',
+      'onPickHitPart', 'onIncomingDamage', 'onHit', 'onBlock', 'onDodge', 'onKill', 'onDeath',
       'onUpdateWorld', 'onDrawBackground', 'onDrawWorld', 'onDrawFighter',
       'onDrawCutscene', 'onFocusCamDone', 'getHUDTags', 'isGodActive',
       'isWaitingRevive', 'isZeroGrav', 'isMinorStunImmune', 'getActivePets',
@@ -119,6 +119,7 @@ const Registry = {
   },
 
   isFriendly(a, b) {
+    if (typeof ModeManager !== 'undefined' && ModeManager.isFriendly(a, b)) return true;
     if (!a || !b) return false;
     if (a === b) return true;
     this._ensureCache();
@@ -226,6 +227,20 @@ const Registry = {
       if (d.onIncomingDamage(atk, def, ctx) === true || ctx.cancel) return true;
     }
     return false;
+  },
+
+  runOnBlock(defender, attacker, kind) {
+    this._ensureCache();
+    for (const d of this._hooks.onBlock) {
+      if (this._applies(d, defender)) d.onBlock(defender, attacker, kind);
+    }
+  },
+
+  runOnDodge(defender, attacker) {
+    this._ensureCache();
+    for (const d of this._hooks.onDodge) {
+      if (this._applies(d, defender)) d.onDodge(defender, attacker);
+    }
   },
 
   runOnHit(attacker, target, dmg, info) {

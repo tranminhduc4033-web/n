@@ -64,15 +64,15 @@ const PART_RATIOS = {
 const ARMORS = [
   { id: 'none', name: 'Không giáp', parts: [], dur: 0, dmgRed: 0, spdPen: 0, atkSpdPen: 0, color: '#64748b', acc: '#94a3b8' },
   { id: 'protective', name: 'Đồ bảo hộ', parts: ['head', 'lArm', 'rArm', 'lLeg', 'rLeg'], dur: 3, dmgRed: 0.15, spdPen: 0, atkSpdPen: 0, color: '#facc15', acc: '#1e293b' },
-  { id: 'riceCooker', name: 'Nồi cơm điện (Đầu)', parts: ['head'], dur: 5, dmgRed: 0.22, spdPen: 0.10, atkSpdPen: 0, color: '#f8fafc', acc: '#94a3b8' },
+  { id: 'riceCooker', name: 'Nồi cơm điện', parts: ['head'], dur: 5, dmgRed: 0.22, spdPen: 0.10, atkSpdPen: 0, color: '#f8fafc', acc: '#94a3b8' },
   { id: 'wood', name: 'Gỗ / Carton', parts: PART_KEYS, dur: 1, dmgRed: 0.06, spdPen: 0, atkSpdPen: 0, color: '#b47b44', acc: '#78350f' },
   { id: 'timeBombArmor', name: 'Giáp Bom Hẹn Giờ', parts: PART_KEYS, dur: 4, dmgRed: 0.08, spdPen: 0, atkSpdPen: 0, bomb: true, color: '#dc2626', acc: '#fde047' },
-  { id: 'thorn', name: 'Giáp gai (Phản 20%)', parts: PART_KEYS, dur: 7, dmgRed: 0.20, spdPen: 0.05, atkSpdPen: 0, reflect: 0.20, color: '#15803d', acc: '#86efac' },
-  { id: 'spring', name: 'Giáp Lò Xo (Siêu nảy)', parts: PART_KEYS, dur: 16, dmgRed: 0.18, spdPen: -0.12, atkSpdPen: 0, bouncy: true, color: '#22c55e', acc: '#fde047' },
-  { id: 'jetpack', name: 'Giáp Phản Lực (Bay)', parts: ['torso', 'lLeg', 'rLeg'], dur: 14, dmgRed: 0.20, spdPen: -0.05, atkSpdPen: 0, jetpack: true, color: '#0284c7', acc: '#f97316' },
+  { id: 'thorn', name: 'Giáp gai', parts: PART_KEYS, dur: 7, dmgRed: 0.20, spdPen: 0.05, atkSpdPen: 0, reflect: 0.20, color: '#15803d', acc: '#86efac' },
+  { id: 'spring', name: 'Giáp Lò Xo', parts: PART_KEYS, dur: 16, dmgRed: 0.18, spdPen: -0.12, atkSpdPen: 0, bouncy: true, color: '#22c55e', acc: '#fde047' },
+  { id: 'jetpack', name: 'Giáp Phản Lực', parts: ['torso', 'lLeg', 'rLeg'], dur: 14, dmgRed: 0.20, spdPen: -0.05, atkSpdPen: 0, jetpack: true, color: '#0284c7', acc: '#f97316' },
   { id: 'iron', name: 'Giáp sắt', parts: PART_KEYS, dur: 15, dmgRed: 0.42, spdPen: 0.12, atkSpdPen: 0.05, color: '#94a3b8', acc: '#e2e8f0' },
   { id: 'samurai', name: 'Giáp Samurai', parts: PART_KEYS, dur: 13, dmgRed: 0.34, spdPen: 0.04, atkSpdPen: -0.10, critBonus: 10, color: '#b91c1c', acc: '#fbbf24' },
-  { id: 'energy', name: 'Giáp năng lượng (Hấp thụ)', parts: PART_KEYS, dur: 30, dmgRed: 1.0, absorbPhys: true, breakShock: 0.10, spdPen: 0.28, atkSpdPen: 0.25, color: '#0284c7', acc: '#7dd3fc' },
+  { id: 'energy', name: 'Giáp năng lượng', parts: PART_KEYS, dur: 30, dmgRed: 1.0, absorbPhys: true, breakShock: 0.10, spdPen: 0.28, atkSpdPen: 0.25, color: '#0284c7', acc: '#7dd3fc' },
   { id: 'heavy', name: 'Giáp Hạng Nặng', parts: PART_KEYS, dur: 45, dmgRed: 0.65, spdPen: 0.46, atkSpdPen: 0.40, color: '#334155', acc: '#f59e0b' },
   { id: 'cloak', name: 'Áo choàng tàng hình', parts: ['torso'], dur: 1, dmgRed: 0, spdPen: 0, atkSpdPen: 0, invisible: true, color: '#4c1d95', acc: '#c084fc' },
   { id: 'ironman', name: 'Giáp Kim Loại Cao Cấp', parts: PART_KEYS, dur: 22, dmgRed: 0.45, spdPen: 0, atkSpdPen: -0.08, mech: true, color: '#b91c1c', acc: '#facc15' },
@@ -84,27 +84,27 @@ const WEAPONS = [
   { id: 'stick', name: 'Que gỗ', type: 'melee', range: 38, dmg: 0.92, kb: 1.05, cd: 0.30, color: '#b47b44' },
   { id: 'dagger', name: 'Dao găm', type: 'melee', range: 28, dmg: 1.18, kb: 0.80, cd: 0.20, critBonus: 18, color: '#cbd5e1' },
   { id: 'knuckles', name: 'Tay đấm gấu', type: 'melee', range: 14, dmg: 1.28, kb: 1.15, cd: 0.22, critBonus: 20, color: '#f59e0b' },
-  { id: 'slipper', name: 'Dép tổ ong (Ném+Đánh)', type: 'melee', range: 24, dmg: 1.05, kb: 1.55, cd: 0.28, throwable: true, color: '#fde047' },
-  { id: 'pan', name: 'CHẢO (BOONG!)', type: 'melee', range: 36, dmg: 1.14, kb: 1.65, cd: 0.38, deflect: true, color: '#334155' },
-  { id: 'hammer', name: 'Búa Tạ (Vỡ Băng)', type: 'melee', range: 52, dmg: 1.85, kb: 2.10, cd: 0.62, heavy: true, color: '#64748b' },
-  { id: 'chainsaw', name: 'Cưa Máy (Rỉa siêu nhanh)', type: 'melee', range: 50, dmg: 0.28, kb: 0.35, cd: 0.09, rapid: true, color: '#ef4444' },
-  { id: 'stunBaton', name: 'Dùi Cui Điện (Liệt 1s)', type: 'melee', range: 38, dmg: 0.88, kb: 0.70, cd: 0.42, stunBaton: true, color: '#38bdf8' },
-  { id: 'shield', name: 'Khiên (Chắn 100%)', type: 'melee', range: 26, dmg: 0.38, kb: 0.95, cd: 0.48, blockBonus: true, color: '#64748b' },
+  { id: 'slipper', name: 'Dép tổ ong', type: 'melee', range: 24, dmg: 1.05, kb: 1.55, cd: 0.28, throwable: true, color: '#fde047' },
+  { id: 'pan', name: 'CHẢO', type: 'melee', range: 36, dmg: 1.14, kb: 1.65, cd: 0.38, deflect: true, color: '#334155' },
+  { id: 'hammer', name: 'Búa Tạ', type: 'melee', range: 52, dmg: 1.85, kb: 2.10, cd: 0.62, heavy: true, color: '#64748b' },
+  { id: 'chainsaw', name: 'Cưa Máy', type: 'melee', range: 50, dmg: 0.28, kb: 0.35, cd: 0.09, rapid: true, color: '#ef4444' },
+  { id: 'stunBaton', name: 'Dùi Cui Điện', type: 'melee', range: 38, dmg: 0.88, kb: 0.70, cd: 0.42, stunBaton: true, color: '#38bdf8' },
+  { id: 'shield', name: 'Khiên', type: 'melee', range: 26, dmg: 0.38, kb: 0.95, cd: 0.48, blockBonus: true, color: '#64748b' },
   { id: 'mirror', name: 'Gương Phản Chiếu', type: 'melee', range: 28, dmg: 0.45, kb: 0.90, cd: 0.45, reflectRanged: true, color: '#7dd3fc' },
   { id: 'shortSword', name: 'Kiếm ngắn', type: 'melee', range: 46, dmg: 1.25, kb: 1.05, cd: 0.32, color: '#e2e8f0' },
   { id: 'longSword', name: 'Kiếm dài', type: 'melee', range: 64, dmg: 1.48, kb: 1.32, cd: 0.46, color: '#f8fafc' },
-  { id: 'holySword', name: 'Thánh Kiếm (Excalibur)', type: 'melee', range: 78, dmg: 2.35, kb: 1.50, cd: 0.28, critBonus: 30, holy: true, divine: true, color: '#fef08a' },
-  { id: 'divineShield', name: 'Thánh Thuẫn (Trinh Nữ Sắt)', type: 'melee', range: 36, dmg: 1.15, kb: 1.45, cd: 0.36, blockBonus: true, holy: true, divine: true, color: '#facc15' },
-  { id: 'divineSpear', name: 'Thánh Thương (×5 Tốc · 100% Crit)', type: 'melee', range: 88, dmg: 2.15, kb: 1.55, cd: 0.28, critBonus: 100, holy: true, divine: true, color: '#fde68a' },
+  { id: 'holySword', name: 'Thánh Kiếm', type: 'melee', range: 78, dmg: 2.35, kb: 1.50, cd: 0.28, critBonus: 30, holy: true, divine: true, color: '#fef08a' },
+  { id: 'divineShield', name: 'Thánh Thuẫn', type: 'melee', range: 36, dmg: 1.15, kb: 1.45, cd: 0.36, blockBonus: true, holy: true, divine: true, color: '#facc15' },
+  { id: 'divineSpear', name: 'Thánh Thương', type: 'melee', range: 88, dmg: 2.15, kb: 1.55, cd: 0.28, critBonus: 100, holy: true, divine: true, color: '#fde68a' },
   { id: 'scythe', name: 'Lưỡi hái', type: 'melee', range: 70, dmg: 1.55, kb: 1.20, cd: 0.48, critBonus: 15, pull: true, color: '#a855f7' },
-  { id: 'spear', name: 'Thương (Chọc nhấc)', type: 'melee', range: 78, dmg: 1.22, kb: 1.25, cd: 0.42, lift: true, color: '#d97706' },
-  { id: 'staff', name: 'Gậy phép (-50% hồi MP)', type: 'melee', range: 54, dmg: 0.88, kb: 0.95, cd: 0.38, mpCdr: true, color: '#38bdf8' },
-  { id: 'pencil', name: 'Bút chì (Vẽ vạn vật)', type: 'ranged', range: 500, dmg: 0.60, kb: 0.50, cd: 1.80, color: '#facc15' },
-  { id: 'snakeGun', name: 'Súng bắn rắn (Ống tre)', type: 'ranged', range: 420, dmg: 0.35, kb: 0.40, cd: 1.30, color: '#4ade80' },
-  { id: 'shuriken', name: 'Shuriken (Nhỏ/Lớn)', type: 'ranged', range: 480, dmg: 0.90, kb: 0.85, cd: 0.46, color: '#cbd5e1' },
+  { id: 'spear', name: 'Thương', type: 'melee', range: 78, dmg: 1.22, kb: 1.25, cd: 0.42, lift: true, color: '#d97706' },
+  { id: 'staff', name: 'Gậy phép', type: 'melee', range: 54, dmg: 0.88, kb: 0.95, cd: 0.38, mpCdr: true, color: '#38bdf8' },
+  { id: 'pencil', name: 'Bút chì', type: 'ranged', range: 500, dmg: 0.60, kb: 0.50, cd: 1.80, color: '#facc15' },
+  { id: 'snakeGun', name: 'Súng bắn rắn', type: 'ranged', range: 420, dmg: 0.35, kb: 0.40, cd: 1.30, color: '#4ade80' },
+  { id: 'shuriken', name: 'Shuriken', type: 'ranged', range: 480, dmg: 0.90, kb: 0.85, cd: 0.46, color: '#cbd5e1' },
   { id: 'shrinkGun', name: 'Súng thu nhỏ bộ phận', type: 'ranged', range: 470, dmg: 0.45, kb: 0.55, cd: 1.15, recoil: 2.5, color: '#e879f9' },
   { id: 'bow', name: 'Cung', type: 'ranged', range: 480, dmg: 1.15, kb: 0.95, cd: 1.05, color: '#a16207' },
-  { id: 'divineBow', name: 'Thánh Cung (Thánh Tiễn)', type: 'ranged', range: 580, dmg: 1.0, kb: 2.1, cd: 0.95, holy: true, divine: true, color: '#fef08a' },
+  { id: 'divineBow', name: 'Thánh Cung', type: 'ranged', range: 580, dmg: 1.0, kb: 2.1, cd: 0.95, holy: true, divine: true, color: '#fef08a' },
   { id: 'pistol', name: 'Súng lục', type: 'ranged', range: 460, dmg: 0.95, kb: 0.70, cd: 0.62, recoil: 4.5, color: '#64748b' },
   { id: 'shotgun', name: 'Shotgun', type: 'ranged', range: 320, dmg: 0.62, kb: 1.15, cd: 1.28, recoil: 14.5, color: '#475569' },
   { id: 'rifle', name: 'Súng trường', type: 'ranged', range: 520, dmg: 0.78, kb: 0.65, cd: 1.05, recoil: 5.5, color: '#3f4f63' },
@@ -129,73 +129,73 @@ const SKILLS = [
   { id: 'stealWeapon', name: 'Cướp vũ khí', cat: 'basic', mp: 0, cd: 6.0 },
   { id: 'stealArmor', name: 'Cướp Giáp', cat: 'basic', mp: 0, cd: 6.5 },
   { id: 'hook', name: 'Súng Móc', cat: 'basic', mp: 0, cd: 4.5 },
-  { id: 'net', name: 'Lưới (1 lần)', cat: 'basic', mp: 0, cd: 999 },
-  { id: 'chargedPunch', name: 'Đấm Tụ Lực (3s)', cat: 'basic', mp: 0, cd: 9.5 },
+  { id: 'net', name: 'Lưới', cat: 'basic', mp: 0, cd: 999 },
+  { id: 'chargedPunch', name: 'Đấm Tụ Lực', cat: 'basic', mp: 0, cd: 9.5 },
   { id: 'sweepDropKick', name: 'Phi Cước Quét Chân', cat: 'basic', mp: 0, cd: 2.8 },
-  { id: 'bite', name: 'Cắn (Chảy máu +5% HP)', cat: 'basic', mp: 0, cd: 5.2 },
-  { id: 'eatCorpse', name: 'Ăn Xác (Full hồi)', cat: 'basic', mp: 0, cd: 999, passive: true },
+  { id: 'bite', name: 'Cắn', cat: 'basic', mp: 0, cd: 5.2 },
+  { id: 'eatCorpse', name: 'Ăn Xác', cat: 'basic', mp: 0, cd: 999, passive: true },
   { id: 'slap', name: 'Tát', cat: 'basic', mp: 0, cd: 2.5 },
-  { id: 'taunt', name: 'Chửi (#@$%!)', cat: 'basic', mp: 0, cd: 6.5 },
-  { id: 'spit', name: 'Nhổ nước bọt (Mù 6s)', cat: 'basic', mp: 0, cd: 4.2 },
+  { id: 'taunt', name: 'Chửi', cat: 'basic', mp: 0, cd: 6.5 },
+  { id: 'spit', name: 'Nhổ nước bọt', cat: 'basic', mp: 0, cd: 4.2 },
   { id: 'shoelace', name: 'Buộc dây giày', cat: 'basic', mp: 0, cd: 6.0 },
   { id: 'banana', name: 'Ăn chuối vứt vỏ', cat: 'basic', mp: 0, cd: 10.0 },
-  { id: 'musicBox', name: 'Hộp Nhạc Nhảy (3s)', cat: 'basic', mp: 0, cd: 20.0 },
+  { id: 'musicBox', name: 'Hộp Nhạc Nhảy', cat: 'basic', mp: 0, cd: 20.0 },
   { id: 'cry', name: 'Khóc ăn vạ', cat: 'basic', mp: 0, cd: 7.0 },
-  { id: 'sleep', name: 'Ngủ (+50% HP)', cat: 'basic', mp: 0, cd: 12.0 },
-  { id: 'chairSip', name: 'Kéo ghế uống nước (5s)', cat: 'basic', mp: 0, cd: 12.0, passive: true },
-  { id: 'obese', name: 'Béo phì (đè bẹp)', cat: 'basic', mp: 0, cd: 4.8 },
-  { id: 'lifeButton', name: 'Nút Bấm Sinh Tử (20/80)', cat: 'basic', mp: 0, cd: 999, passive: true },
+  { id: 'sleep', name: 'Ngủ', cat: 'basic', mp: 0, cd: 12.0 },
+  { id: 'chairSip', name: 'Kéo ghế uống nước', cat: 'basic', mp: 0, cd: 12.0, passive: true },
+  { id: 'obese', name: 'Béo phì', cat: 'basic', mp: 0, cd: 4.8 },
+  { id: 'lifeButton', name: 'Nút Bấm Sinh Tử', cat: 'basic', mp: 0, cd: 999, passive: true },
   { id: 'fireball', name: 'Cầu lửa', cat: 'basic', mp: 20, cd: 3.8 },
   { id: 'meteor', name: 'Thiên Thạch', cat: 'basic', mp: 20, cd: 5.5 },
   { id: 'beam', name: 'Chưởng tia', cat: 'basic', mp: 32, cd: 5.8 },
   { id: 'groundSpikes', name: 'Gai đất', cat: 'basic', mp: 24, cd: 5.5 },
-  { id: 'ice', name: 'Gai băng (Đóng băng 1s)', cat: 'basic', mp: 24, cd: 5.5 },
+  { id: 'ice', name: 'Gai băng', cat: 'basic', mp: 24, cd: 5.5 },
   { id: 'lightning', name: 'Sét giật', cat: 'basic', mp: 26, cd: 5.2 },
   { id: 'blink', name: 'Tốc biến', cat: 'basic', mp: 18, cd: 4.0 },
   { id: 'dashSlash', name: 'Lướt chém', cat: 'basic', mp: 20, cd: 4.2 },
   { id: 'swap', name: 'Đổi chỗ', cat: 'basic', mp: 22, cd: 6.5 },
   { id: 'tornado', name: 'Lốc gió', cat: 'basic', mp: 26, cd: 6.2 },
   { id: 'shield', name: 'Khiên năng lượng', cat: 'basic', mp: 22, cd: 6.8 },
-  { id: 'giantLimb', name: 'Phóng to tay/chân (×2)', cat: 'basic', mp: 18, cd: 5.5 },
-  { id: 'heal', name: 'Hồi Phục (15MP · 5%/5s)', cat: 'basic', mp: 0, cd: 5.0, passive: true },
+  { id: 'giantLimb', name: 'Phóng to tay/chân', cat: 'basic', mp: 18, cd: 5.5 },
+  { id: 'heal', name: 'Hồi Phục', cat: 'basic', mp: 0, cd: 5.0, passive: true },
 
   // CAO CẤP
-  { id: 'darkSphere', name: 'Hắc Cầu (Hút & Nổ 5s)', cat: 'advanced', mp: 36, cd: 12.0 },
-  { id: 'assassin', name: 'Ám Sát (Tàng hình & Crit)', cat: 'advanced', mp: 0, cd: 999, passive: true },
-  { id: 'erase', name: 'Xóa Sổ (Vật bay/rơi)', cat: 'advanced', mp: 12, cd: 4.5 },
+  { id: 'darkSphere', name: 'Hắc Cầu', cat: 'advanced', mp: 36, cd: 12.0 },
+  { id: 'assassin', name: 'Ám Sát', cat: 'advanced', mp: 0, cd: 999, passive: true },
+  { id: 'erase', name: 'Xóa Sổ', cat: 'advanced', mp: 12, cd: 4.5 },
   { id: 'iceAge', name: 'Kỷ băng hà', cat: 'advanced', mp: 42, cd: 20.0 },
   { id: 'gunBarrage', name: 'Triệu hồi 10 súng', cat: 'advanced', mp: 34, cd: 8.5 },
   { id: 'clone', name: 'Ảo ảnh quái vật', cat: 'advanced', mp: 26, cd: 8.5 },
-  { id: 'pixelArt', name: 'Pixel Art (16×16)', cat: 'advanced', mp: 26, cd: 9.5 },
-  { id: 'shrink', name: 'Tí hon (-99%)', cat: 'advanced', mp: 30, cd: 9.5 },
-  { id: 'blackhole', name: 'Hố đen (Giữa sân)', cat: 'advanced', mp: 36, cd: 10.0 },
+  { id: 'pixelArt', name: 'Pixel Art', cat: 'advanced', mp: 26, cd: 9.5 },
+  { id: 'shrink', name: 'Tí hon', cat: 'advanced', mp: 30, cd: 9.5 },
+  { id: 'blackhole', name: 'Hố đen', cat: 'advanced', mp: 36, cd: 10.0 },
   { id: 'weaponUpgrade', name: 'Cường hóa vũ khí', cat: 'advanced', mp: 28, cd: 11.0 },
-  { id: 'giant', name: 'Hóa khổng lồ (×2)', cat: 'advanced', mp: 34, cd: 10.5 },
-  { id: 'timestop', name: 'Dừng thời gian (2s)', cat: 'advanced', mp: 42, cd: 20.0 },
+  { id: 'giant', name: 'Hóa khổng lồ', cat: 'advanced', mp: 34, cd: 10.5 },
+  { id: 'timestop', name: 'Dừng thời gian', cat: 'advanced', mp: 42, cd: 20.0 },
   { id: 'telekinesis', name: 'Điều khiển', cat: 'advanced', mp: 38, cd: 9.5 },
-  { id: 'auraFarm', name: 'Aura Farming (2s)', cat: 'advanced', mp: 0, cd: 12.0 },
-  { id: 'domain', name: 'Tạo Lãnh Địa (×5)', cat: 'advanced', mp: 0, cd: 999, passive: true },
-  { id: 'king', name: 'VUA (Ngai vàng)', cat: 'advanced', mp: 0, cd: 999, passive: true },
-  { id: 'genius', name: 'Thiên Tài (Vô trần)', cat: 'advanced', mp: 0, cd: 999, passive: true },
-  { id: 'superLuck', name: 'Siêu May Mắn (Né 99%)', cat: 'advanced', mp: 0, cd: 999, passive: true },
-  { id: 'defyHeaven', name: 'Nghịch Thiên (Gạt 0.5s · Điểm Yếu)', cat: 'advanced', mp: 0, cd: 0.5 },
+  { id: 'auraFarm', name: 'Aura Farming', cat: 'advanced', mp: 0, cd: 12.0 },
+  { id: 'domain', name: 'Tạo Lãnh Địa', cat: 'advanced', mp: 0, cd: 999, passive: true },
+  { id: 'king', name: 'VUA', cat: 'advanced', mp: 0, cd: 999, passive: true },
+  { id: 'genius', name: 'Thiên Tài', cat: 'advanced', mp: 0, cd: 999, passive: true },
+  { id: 'superLuck', name: 'Siêu May Mắn', cat: 'advanced', mp: 0, cd: 999, passive: true },
+  { id: 'defyHeaven', name: 'Nghịch Thiên', cat: 'advanced', mp: 0, cd: 0.5 },
 
   // TIẾN HÓA
   { id: 'dragonFire', name: 'Gọi Rồng Lửa', cat: 'evolution', mp: 0, cd: 999, passive: true },
   { id: 'dragonIce', name: 'Gọi Rồng Băng', cat: 'evolution', mp: 0, cd: 999, passive: true },
-  { id: 'werewolf', name: 'Người Sói (<40% HP)', cat: 'evolution', mp: 0, cd: 999, passive: true },
-  { id: 'manSpider', name: 'Nhện Người (Tơ & Kén)', cat: 'evolution', mp: 0, cd: 999, passive: true },
-  { id: 'plantMan', name: 'Người Thực Vật (×2 Thủ)', cat: 'evolution', mp: 0, cd: 999, passive: true },
-  { id: 'demonForm', name: 'Hóa Quỷ (<50% HP)', cat: 'evolution', mp: 0, cd: 999, passive: true },
-  { id: 'demonKing', name: 'Quỷ Vương (<25% HP · ×3)', cat: 'evolution', mp: 0, cd: 999, passive: true },
-  { id: 'isekai', name: 'Main Isekai (Truck-Kun · ×4)', cat: 'evolution', mp: 0, cd: 999, passive: true },
-  { id: 'unyielding', name: 'Bất Khuất (10s sau 0 HP)', cat: 'evolution', mp: 0, cd: 999, passive: true },
+  { id: 'werewolf', name: 'Người Sói', cat: 'evolution', mp: 0, cd: 999, passive: true },
+  { id: 'manSpider', name: 'Nhện Người', cat: 'evolution', mp: 0, cd: 999, passive: true },
+  { id: 'plantMan', name: 'Người Thực Vật', cat: 'evolution', mp: 0, cd: 999, passive: true },
+  { id: 'demonForm', name: 'Hóa Quỷ', cat: 'evolution', mp: 0, cd: 999, passive: true },
+  { id: 'demonKing', name: 'Quỷ Vương', cat: 'evolution', mp: 0, cd: 999, passive: true },
+  { id: 'isekai', name: 'Main Isekai', cat: 'evolution', mp: 0, cd: 999, passive: true },
+  { id: 'unyielding', name: 'Bất Khuất', cat: 'evolution', mp: 0, cd: 999, passive: true },
   { id: 'mainAnime', name: 'Shounen Main', cat: 'evolution', mp: 0, cd: 999, passive: true },
-  { id: 'godForm', name: 'Thần Nhập Xác (3s sau chết)', cat: 'evolution', mp: 0, cd: 999, passive: true },
-  { id: 'trueGod', name: 'Thần (3s · Phán Quyết)', cat: 'evolution', mp: 0, cd: 999, passive: true },
-  { id: 'evilGod', name: 'Ác Thần (3s sau chết)', cat: 'evolution', mp: 0, cd: 999, passive: true },
-  { id: 'bloodGod', name: 'Huyết Thần (3s · Máu Đen)', cat: 'evolution', mp: 0, cd: 999, passive: true },
-  { id: 'portalGod', name: 'Hư Không Thần (3s · Cổng)', cat: 'evolution', mp: 0, cd: 999, passive: true },
+  { id: 'godForm', name: 'Thần Nhập Xác', cat: 'evolution', mp: 0, cd: 999, passive: true },
+  { id: 'trueGod', name: 'Thần', cat: 'evolution', mp: 0, cd: 999, passive: true },
+  { id: 'evilGod', name: 'Ác Thần', cat: 'evolution', mp: 0, cd: 999, passive: true },
+  { id: 'bloodGod', name: 'Huyết Thần', cat: 'evolution', mp: 0, cd: 999, passive: true },
+  { id: 'portalGod', name: 'Hư Không Thần', cat: 'evolution', mp: 0, cd: 999, passive: true },
 ];
 const SMAP = Object.fromEntries(SKILLS.map(s => [s.id, s]));
 const DEATH_EXCL = ['unyielding', 'godForm', 'trueGod', 'evilGod', 'mainAnime', 'bloodGod', 'portalGod'];
@@ -345,10 +345,14 @@ function makeCfg(i) {
   return cfg;
 }
 
+const MAX_RAND_PTS = 50000;
+
 function randCfg(cfg) {
   const ri = (a, b) => Math.floor(rand(a, b + 1));
-  const rollTier = Math.random();
+  const hasPtsFn = () => typeof calcConfigPoints === 'function';
+  const curPts = () => (hasPtsFn() ? calcConfigPoints(cfg) : 0);
 
+  const rollTier = Math.random();
   const newStats = {};
   for (const d of STAT_DEFS) {
     let val;
@@ -361,16 +365,42 @@ function randCfg(cfg) {
     }
     newStats[d.key] = clamp(Math.round(val / d.step) * d.step, d.min, d.max);
   }
+
   cfg.stats = newStats;
   cfg.presetKey = '';
   cfg.style = MARTIAL_STYLES[ri(0, MARTIAL_STYLES.length - 1)].id;
   cfg.personality = PERSONALITIES[ri(0, PERSONALITIES.length - 1)].id;
-  cfg.weapon = WEAPONS[ri(0, WEAPONS.length - 1)].id;
+  cfg.weapon = 'none';
+  cfg.skills = [];
+  applyArmorSet(cfg, 'none');
 
+  // 1) Nếu chỉ số nền đã vượt 50k -> kéo giảm dần cho về dưới ~28k để còn chỗ cho đồ/skill
+  if (hasPtsFn()) {
+    const statCap = Math.floor(MAX_RAND_PTS * 0.56);
+    let guard = 0;
+    while (curPts() > statCap && guard++ < 80) {
+      for (const d of STAT_DEFS) {
+        if (cfg.stats[d.key] > d.min) {
+          const mid = d.min + (cfg.stats[d.key] - d.min) * 0.72;
+          cfg.stats[d.key] = clamp(Math.round(mid / d.step) * d.step, d.min, d.max);
+        }
+      }
+    }
+  }
+
+  // 2) Chọn vũ khí vừa ngân sách
+  const wepPool = [...WEAPONS].sort(() => Math.random() - 0.5);
+  for (const w of wepPool) {
+    cfg.weapon = w.id;
+    if (!hasPtsFn() || curPts() <= MAX_RAND_PTS) break;
+    cfg.weapon = 'none';
+  }
+
+  // 3) Chọn skill ngẫu nhiên nhưng chỉ nhận nếu tổng điểm <= 50k
   let targetN;
   if (rollTier < 0.08) targetN = ri(0, 2);
-  else if (rollTier > 0.92) targetN = ri(Math.floor(SKILLS.length * 0.65), SKILLS.length);
-  else targetN = ri(0, SKILLS.length);
+  else if (rollTier > 0.92) targetN = ri(Math.floor(SKILLS.length * 0.35), Math.floor(SKILLS.length * 0.7));
+  else targetN = ri(0, Math.floor(SKILLS.length * 0.55));
 
   const pool = [...SKILLS].sort(() => Math.random() - 0.5);
   const picked = [];
@@ -378,26 +408,60 @@ function randCfg(cfg) {
 
   for (const s of pool) {
     if (picked.length >= targetN) break;
-    if (DEATH_EXCL.includes(s.id)) { if (hasDeath) continue; hasDeath = true; }
-    if (PET_EXCL.includes(s.id)) { if (hasPet) continue; hasPet = true; }
-    if (WOLF_EXCL.includes(s.id)) { if (hasWolf) continue; hasWolf = true; }
+    if (DEATH_EXCL.includes(s.id) && hasDeath) continue;
+    if (PET_EXCL.includes(s.id) && hasPet) continue;
+    if (WOLF_EXCL.includes(s.id) && hasWolf) continue;
     if (s.id === 'godSlayer' && (picked.includes('apostle') || picked.some(id => GOD_SKILLS.includes(id)))) continue;
     if ((s.id === 'apostle' || GOD_SKILLS.includes(s.id)) && picked.includes('godSlayer')) continue;
     if (s.id === 'stealArmor' && hasPlant) continue;
     if (s.id === 'plantMan' && picked.includes('stealArmor')) continue;
+
+    // Thử thêm để kiểm tra giới hạn 50k (skill điểm âm luôn được phép)
+    cfg.skills = [...picked, s.id];
+    if (hasPtsFn() && curPts() > MAX_RAND_PTS) {
+      cfg.skills = picked;
+      continue;
+    }
+
+    if (DEATH_EXCL.includes(s.id)) hasDeath = true;
+    if (PET_EXCL.includes(s.id)) hasPet = true;
+    if (WOLF_EXCL.includes(s.id)) hasWolf = true;
     if (s.id === 'plantMan') hasPlant = true;
     picked.push(s.id);
   }
   cfg.skills = picked;
 
-  if (hasPlant) applyArmorSet(cfg, 'none');
-  else if (Math.random() < 0.65) applyArmorSet(cfg, ARMORS[ri(0, ARMORS.length - 1)].id);
-  else {
-    cfg.armorSet = 'mixed';
-    for (const k of PART_KEYS) {
-      const valid = ARMORS.filter(a => a.id === 'none' || a.parts.includes(k));
-      cfg.armors[k] = valid[ri(0, valid.length - 1)].id;
+  // 4) Chọn giáp vừa ngân sách
+  if (!hasPlant) {
+    if (Math.random() < 0.65) {
+      const armPool = [...ARMORS].sort(() => Math.random() - 0.5);
+      for (const a of armPool) {
+        applyArmorSet(cfg, a.id);
+        if (!hasPtsFn() || curPts() <= MAX_RAND_PTS) break;
+        applyArmorSet(cfg, 'none');
+      }
+    } else {
+      cfg.armorSet = 'mixed';
+      for (const k of PART_KEYS) {
+        const valid = ARMORS.filter(a => a.id === 'none' || a.parts.includes(k)).sort(() => Math.random() - 0.5);
+        for (const a of valid) {
+          cfg.armors[k] = a.id;
+          if (!hasPtsFn() || curPts() <= MAX_RAND_PTS) break;
+          cfg.armors[k] = 'none';
+        }
+      }
     }
+  }
+
+  // 5) Chốt an toàn cuối cùng (nếu vẫn > 50k thì gỡ skill dương điểm đến khi <= 50k)
+  if (hasPtsFn()) {
+    while (curPts() > MAX_RAND_PTS && cfg.skills.length) {
+      const idx = cfg.skills.findIndex(id => getSkillPoints(id) > 0);
+      if (idx < 0) break;
+      cfg.skills.splice(idx, 1);
+    }
+    if (curPts() > MAX_RAND_PTS) applyArmorSet(cfg, 'none');
+    if (curPts() > MAX_RAND_PTS) cfg.weapon = 'none';
   }
 }
 
@@ -429,11 +493,29 @@ let audioDest = null;
 let sharedNoiseBuf = null;
 const sfxLastTime = {};
 let isAudioResuming = false;
+let audioResumePromise = null;
+let activeAudioVoices = 0;
+const pendingSfx = new Map();
+const MAX_ACTIVE_AUDIO_VOICES = 20;
+
+function reserveAudioVoice(node) {
+  if (activeAudioVoices >= MAX_ACTIVE_AUDIO_VOICES) return false;
+  activeAudioVoices++;
+  node.onended = () => { activeAudioVoices = Math.max(0, activeAudioVoices - 1); };
+  return true;
+}
+
+function flushPendingSfx() {
+  if (!audioCtx || audioCtx.state !== 'running') return;
+  const pending = Array.from(pendingSfx.entries());
+  pendingSfx.clear();
+  for (const [type, p] of pending) playSFX(type, p);
+}
 
 function ensureAudio() {
   if (!audioCtx) {
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
+    if (!AC) return Promise.resolve(false);
     audioCtx = new AC();
     audioMasterGain = audioCtx.createGain();
     audioMasterGain.gain.value = 0.65;
@@ -450,21 +532,41 @@ function ensureAudio() {
     const data = sharedNoiseBuf.getChannelData(0);
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
   }
-  if (audioCtx.state === 'suspended' && !isAudioResuming) {
+  if (audioCtx.state !== 'running' && !isAudioResuming) {
     isAudioResuming = true;
-    audioCtx.resume().then(() => { isAudioResuming = false; })
-      .catch(() => { isAudioResuming = false; });
+    audioResumePromise = audioCtx.resume().then(() => {
+      isAudioResuming = false;
+      if (audioCtx.state !== 'running') return false;
+      flushPendingSfx();
+      if (musicTrackIdx > 0) startBGM(musicTrackIdx);
+      return true;
+    }).catch(error => {
+      isAudioResuming = false;
+      pendingSfx.clear();
+      console.warn('AudioContext resume failed:', error);
+      return false;
+    });
   }
+  return audioCtx.state === 'running' ? Promise.resolve(true) : (audioResumePromise || Promise.resolve(false));
 }
 
 function playSFX(type, p = 1) {
-  if (!soundOn || !audioCtx || !audioMasterGain || audioCtx.state !== 'running') return;
+  if (!soundOn) return;
+  if (!audioCtx || !audioMasterGain) ensureAudio();
+  if (!audioCtx || !audioMasterGain) return;
+  if (audioCtx.state !== 'running') {
+    pendingSfx.set(type, p);
+    ensureAudio();
+    return;
+  }
 
   const nowMs = performance.now();
   const gapMap = {
     chainsaw: 80, flame: 70, dragonIce: 70,
     hit: 35, slashCrit: 55, shatter: 65, repulsor: 55,
-    gun: 45, stun: 65, slap: 50, explode: 70, spit: 60, slipper: 60,
+    gun: 45, stun: 65, slap: 50, explode: 75, spit: 60, slipper: 60,
+    armor: 55, armorBreak: 80, block: 55, parry: 70, lightning: 70,
+    divine: 90, divineHit: 55, blood: 65, roar: 120, boing: 65, portal: 70,
   };
   const minGap = gapMap[type] || 0;
   if (minGap > 0 && nowMs - (sfxLastTime[type] || 0) < minGap) return;
@@ -475,6 +577,8 @@ function playSFX(type, p = 1) {
   const noise = (dur, vol, freq, ft = 'bandpass', q = 1) => {
     if (!sharedNoiseBuf) return;
     const s = audioCtx.createBufferSource(); s.buffer = sharedNoiseBuf;
+    if (!reserveAudioVoice(s)) return;
+    if (dur > sharedNoiseBuf.duration) s.loop = true;
     const maxStart = Math.max(0, sharedNoiseBuf.duration - dur - 0.02);
     const f = audioCtx.createBiquadFilter(); f.type = ft; f.frequency.value = freq; f.Q.value = q;
     const g = audioCtx.createGain(); g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
@@ -484,6 +588,7 @@ function playSFX(type, p = 1) {
 
   const beep = (t, f1, f2, dur, vol, delay = 0) => {
     const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    if (!reserveAudioVoice(o)) return;
     o.type = t; o.frequency.setValueAtTime(f1, now + delay);
     o.frequency.exponentialRampToValueAtTime(Math.max(1, f2), now + delay + dur);
     g.gain.setValueAtTime(vol, now + delay); g.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
@@ -494,6 +599,7 @@ function playSFX(type, p = 1) {
   // Thêm hàm tạo Sub-Bass cực trầm cho các đòn đánh nặng / nổ
   const subBass = (f1, f2, dur, vol, delay = 0) => {
     const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    if (!reserveAudioVoice(o)) return;
     o.type = 'sine'; o.frequency.setValueAtTime(f1, now + delay);
     o.frequency.exponentialRampToValueAtTime(Math.max(10, f2), now + delay + dur);
     g.gain.setValueAtTime(vol, now + delay); g.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
@@ -589,6 +695,7 @@ function playSFX(type, p = 1) {
     const notes = type === 'demon' ? [110, 140, 180, 240] : [261, 329, 392, 523, 659];
     notes.forEach((freq, idx) => {
       const o = audioCtx.createOscillator(), gn = audioCtx.createGain(), t0 = now + idx * 0.06;
+      if (!reserveAudioVoice(o)) return;
       o.type = type === 'demon' ? 'sawtooth' : 'triangle';
       o.frequency.setValueAtTime(freq * 0.65, t0); o.frequency.exponentialRampToValueAtTime(freq * 1.55, t0 + 0.9);
       gn.gain.setValueAtTime(0.001, t0); gn.gain.linearRampToValueAtTime(type === 'demon' ? 0.075 : 0.095, t0 + 0.08);
@@ -674,9 +781,10 @@ function stopBGM() {
 }
 
 function playSynthNote(freq, type, vol, filterStart, filterEnd, dur) {
-  if (!audioCtx) return;
+  if (!audioCtx || audioCtx.state !== 'running' || !audioMasterGain) return;
   const now = audioCtx.currentTime;
   const o = audioCtx.createOscillator(), g = audioCtx.createGain(), ftr = audioCtx.createBiquadFilter();
+  if (!reserveAudioVoice(o)) return;
   o.type = type; o.frequency.setValueAtTime(freq, now);
   ftr.type = 'lowpass'; ftr.frequency.setValueAtTime(filterStart, now); ftr.frequency.exponentialRampToValueAtTime(filterEnd, now + dur);
   g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur + 0.02);

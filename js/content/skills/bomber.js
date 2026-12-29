@@ -17,7 +17,7 @@
 
   Registry.registerSkill({
     id: 'bomber',
-    name: 'Cảm Tử Quân (Thùng Thuốc Nổ)',
+    name: 'Cảm Tử Quân',
     cat: 'basic',
     group: 'tech',
     mp: 0,

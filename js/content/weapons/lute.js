@@ -17,7 +17,7 @@
 
   Registry.registerWeapon({
     id: 'lute',
-    name: 'Đàn (Chỉ đánh đàn)',
+    name: 'Đàn',
     type: 'ranged',
     range: 999,
     dmg: 0,

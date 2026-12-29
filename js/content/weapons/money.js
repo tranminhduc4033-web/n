@@ -1,7 +1,7 @@
 'use strict';
 
 // ================================================================
-// WEAPON: TIỀN (Ném mặt/đất -> Địch cúi nhặt bị -5% Dame; bản thân -3% MaxHP/lần)
+// WEAPON: TIỀN (Ném mặt/đất -> Địch cúi nhặt bị -5% Dame; bản thân -5% MaxHP/lần)
 // ================================================================
 (() => {
   const bills = [];
@@ -15,7 +15,7 @@
     },
     onUpdatePassive(fighter, all, dt) {
       const d = fighter.pluginData;
-      if (fighter.dead || fighter.weaponId === 'money' || fighter.stun > 0 || fighter.absoluteStunTimer > 0 || fighter.freezeTimer > 0 || isGravityRoom) {
+      if (isGodLike(fighter) || fighter.ridingDragon || fighter.inCocoon || fighter.inIronMaiden || fighter.netTimer > 0 || fighter.vineTimer > 0 || fighter.webSnaredTimer > 0 || fighter.pinnedWallTimer > 0 || fighter.dead || fighter.weaponId === 'money' || fighter.stun > 0 || fighter.absoluteStunTimer > 0 || fighter.freezeTimer > 0 || isGravityRoom) {
         d._luredBill = null;
         d._crouchPickTimer = 0;
         if (fighter.state === 'SHOELACE') fighter.state = 'RUN';
@@ -74,7 +74,7 @@
 
   Registry.registerWeapon({
     id: 'money',
-    name: 'Tiền (-5% Dame Địch)',
+    name: 'Tiền',
     type: 'ranged',
     range: 480,
     dmg: 0.4,

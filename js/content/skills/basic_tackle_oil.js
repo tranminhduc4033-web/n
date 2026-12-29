@@ -65,7 +65,7 @@
   // 1. Ném Dầu (-25% tốc chạy · Cháy nổ khi gặp Lửa)
   Registry.registerSkill({
     id: 'oilThrow',
-    name: 'Ném Dầu (Chậm · Nổ Gặp Lửa)',
+    name: 'Ném Dầu',
     cat: 'basic',
     group: 'basic',
     mp: 14,
@@ -125,7 +125,7 @@
   // 2. Húc Vai (Tăng dame theo độ trâu giáp đang mặc)
   Registry.registerSkill({
     id: 'tackle',
-    name: 'Húc Vai (Cộng Dame Theo Giáp)',
+    name: 'Húc Vai',
     cat: 'basic',
     group: 'basic',
     mp: 0,

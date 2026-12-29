@@ -6,7 +6,7 @@
 (() => {
   Registry.registerSkill({
     id: 'butcher',
-    name: 'Đồ Tể (+50% Crit · +100% CD)',
+    name: 'Đồ Tể',
     cat: 'advanced',
     mp: 0,
     cd: 999,
@@ -18,6 +18,9 @@
       if (fighter.weaponId === 'none' && WMAP && WMAP.butcherCleaver) {
         fighter.weaponId = 'butcherCleaver';
       }
+    },
+    onUpdatePassive(f, all, dt) {
+      if (f.skills.has('butcher') && !f.dead && !f.voidDead && f.pixelTimer <= 0 && Math.random() < 1 - Math.exp(-8 * dt)) spawnParts(f.rHand.x, f.rHand.y, '#dc2626', 1, 1.5, 16, 2.4);
     },
 	onDrawFighter(ctx, f) {
       if (!f.skills.has('butcher') || f.voidDead || f.pixelTimer > 0) return;
@@ -73,7 +76,6 @@
       ctx.beginPath();
       ctx.arc(f.rHand.x, f.rHand.y, 3.6 * s, 0, 6.283);
       ctx.fill();
-      if (!f.dead && Math.random() < 0.14) spawnParts(f.rHand.x, f.rHand.y, '#dc2626', 1, 1.5, 16, 2.4);
       ctx.restore();
     },
     onCalcStat(fighter, key, val) {

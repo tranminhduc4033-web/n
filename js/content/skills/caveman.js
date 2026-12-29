@@ -5,7 +5,7 @@
 
   Registry.registerSkill({
     id: 'caveman',
-    name: 'Người Tiền Sử (Da Hổ · Ném Đá)',
+    name: 'Người Tiền Sử',
     cat: 'basic',
     group: 'transform',
     mp: 0,

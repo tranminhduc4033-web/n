@@ -27,7 +27,7 @@
   // 1. Bom EMP (Tắt giáp Công Nghệ 5s · Khắc Người Sắt · Giật nổ kẻ Ướt Sũng)
   Registry.registerSkill({
     id: 'empBomb',
-    name: 'Bom EMP (Tắt Giáp Tech · Khắc Sắt)',
+    name: 'Bom EMP',
     cat: 'advanced',
     group: 'tech',
     mp: 24,
@@ -75,18 +75,23 @@
         }
       }
     },
+    onUpdateWorld(dt) {
+      for (let i = empWaves.length - 1; i >= 0; i--) {
+        const w = empWaves[i];
+        w.life -= dt;
+        w.r += (w.maxR - w.r) * (1 - Math.exp(-18 * dt));
+        if (w.life <= 0) empWaves.splice(i, 1);
+      }
+    },
     onDrawWorld(ctx) {
       for (let i = empWaves.length - 1; i >= 0; i--) {
         const w = empWaves[i];
-        w.life -= 0.016;
-        w.r += (w.maxR - w.r) * 0.25;
         ctx.save();
         ctx.globalAlpha = clamp(w.life * 2.2, 0, 1);
         ctx.strokeStyle = '#38bdf8';
         ctx.lineWidth = 5;
         ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, 6.283); ctx.stroke();
         ctx.restore();
-        if (w.life <= 0) empWaves.splice(i, 1);
       }
     },
   });
@@ -94,7 +99,7 @@
   // 2. Tên Lửa Tầm Nhiệt (Khóa kẻ đang Cháy / Bay Jetpack / Rồng Lửa)
   Registry.registerSkill({
     id: 'homingMissile',
-    name: 'Tên Lửa Tầm Nhiệt (Khóa Nhiệt)',
+    name: 'Tên Lửa Tầm Nhiệt',
     cat: 'advanced',
     group: 'tech',
     mp: 24,
@@ -145,7 +150,7 @@
           if (dist(m.x, m.y, f.chest.x, f.chest.y) < 30 * f.scale) { boom = true; break; }
         }
         if (!boom) {
-          for (const d of dragons) if (!d.dead && d.owner !== m.owner && dist(m.x, m.y, d.x, d.y) < 64) { boom = true; break; }
+          for (const d of dragons) if (!d.dead && d.owner !== m.owner && !Registry.isFriendly(m.owner, d.owner) && dist(m.x, m.y, d.x, d.y) < 64) { boom = true; break; }
         }
         if (boom || m.life <= 0 || m.x < WALL_L || m.x > WALL_R || m.y < CEIL || (!isGravityRoom && m.y > FLOOR - 6)) {
           explodeAt(m.x, m.y, m.owner, 105, m.dmg, 15, '#f97316', true);

@@ -8,7 +8,7 @@
 
   Registry.registerSkill({
     id: 'terrorist',
-    name: 'Khủng Bố (Bom Giả 30s)',
+    name: 'Khủng Bố',
     cat: 'advanced',
     mp: 0,
     cd: 999,
@@ -153,13 +153,6 @@
     },
     onDrawCutscene(ctx, fc) {
       if (fc.type !== 'terroristIntro') return false;
-      ctx.save();
-      ctx.font = '900 28px system-ui';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#fca5a5';
-      setGlow(ctx, '#ef4444', 18);
-      ctx.fillText(fc.opened ? '💣 ĐÃ ĐẶT BOM HẸN GIỜ 30s!!' : '💼 TIẾN RA GIỮA SÂN...', W / 2, CEIL + 72);
-      ctx.restore();
       return true;
     },
   });

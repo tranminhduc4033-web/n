@@ -6,7 +6,7 @@
 (() => {
   Registry.registerSkill({
     id: 'deathNote',
-    name: 'Sổ Tử Thần (15s · CD 10s)',
+    name: 'Sổ Tử Thần',
     cat: 'evolution',
     mp: 0,
     cd: 999,

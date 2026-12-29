@@ -17,15 +17,18 @@
     if (roll < 0.04) {
       // WIN LUÔN!
       for (const f of fighters) {
-        if (f !== target && !f.dead) {
+        if (f !== target && !f.dead && !Registry.isFriendly(target, f)) {
           f.dead = true; f.hp = 0; f.voidDead = true; f.releaseAllLinks();
         }
       }
-      for (const dr of dragons) {
-        if (dr.owner !== target) dr.dead = true;
+      for (let i = dragons.length - 1; i >= 0; i--) {
+        const dr = dragons[i];
+        if (dr.owner !== target && !Registry.isFriendly(target, dr.owner)) {
+          dr.dead = true; dragons.splice(i, 1);
+        }
       }
       for (const p of Registry.getActivePets()) {
-        if (p.owner !== target) p.dead = true;
+        if (p.owner !== target && !Registry.isFriendly(target, p.owner)) p.dead = true;
       }
       target.healAllPartsFull();
       winnerText = `${target.name.toUpperCase()} THẮNG (HỘP QUÀ)!`;
@@ -94,7 +97,7 @@
 
   Registry.registerWeapon({
     id: 'giftBox',
-    name: 'Hộp Quà (Random Dị)',
+    name: 'Hộp Quà',
     type: 'ranged',
     range: 460,
     dmg: 0,

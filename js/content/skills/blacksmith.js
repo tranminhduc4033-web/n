@@ -3,7 +3,7 @@
 (() => {
   Registry.registerSkill({
     id: 'blacksmith',
-    name: 'Thợ Rèn (Nuốt Vũ Khí +20%/Món)',
+    name: 'Thợ Rèn',
     cat: 'advanced',
     mp: 0,
     cd: 999,
@@ -22,8 +22,10 @@
       if (!fighter.skills.has('blacksmith') || fighter.dead || !fighter.canUse('rArm')) return;
       const d = fighter.pluginData;
       if (fighter.weaponId === 'none') {
+        if (!Registry.canPickupWeapon(fighter)) return;
         d._bsForgeTimer -= dt;
         if (d._bsForgeTimer <= 0) {
+          d._bsForgeTimer = 2.5;
           fighter.weaponId = 'shortSword';
           spawnSparks(fighter.rHand.x, fighter.rHand.y, 0, -1, '#fb923c', 12, 8);
           spawnPopup(fighter.head.x, fighter.head.y - 26, '🔨 RÈN KIẾM NGẮN!', '#fb923c', 14);

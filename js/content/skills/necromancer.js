@@ -19,7 +19,7 @@
 
   Registry.registerSkill({
     id: 'necromancer',
-    name: 'Chiêu Hồn Sư (Gọi Xương Từ Xác)',
+    name: 'Chiêu Hồn Sư',
     cat: 'advanced',
     group: 'summon',
     mp: 0,
@@ -69,12 +69,13 @@
           skeletons.splice(i, 1); continue;
         }
         // Dính sát thương từ đòn/đạn địch
-        for (const pr of projectiles) {
+        for (let pi = projectiles.length - 1; pi >= 0; pi--) {
+          const pr = projectiles[pi];
           if (pr.owner === s.owner || Registry.isFriendly(s.owner, pr.owner)) continue;
           if (dist(pr.x, pr.y, s.x, s.y - 12) < 22 + pr.r) {
             const mult = (pr.kind === 'divineArrow' || pr.kind === 'godWeapon') ? 2.5 : 1.0;
             s.hp -= (pr.dmg || 8) * mult;
-            pr.life = 0;
+            projectiles.splice(pi, 1);
             break;
           }
         }

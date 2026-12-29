@@ -72,6 +72,7 @@
         spawnSparks(def.rHand.x + def.facing * 16, ctx.iy, def.facing, -0.2, '#fbbf24', 10, 9);
         spawnPopup(def.rHand.x, def.rHand.y - 26, 'KHIÊN VIKING ĐỠ!', '#fde047', 12);
         playSFX('block');
+        Registry.runOnBlock(def, atk, 'vikingShield');
         ctx.cancel = true;
         return true;
       }
@@ -103,7 +104,7 @@
 
   Registry.registerWeapon({
     id: 'thorHammer',
-    name: 'Búa Sấm (Viking · ×2)',
+    name: 'Búa Sấm',
     type: 'melee',
     range: 56,
     dmg: 1.85,
@@ -125,8 +126,8 @@
       if (fighter.pluginData._thorLock) return;
       fighter.pluginData._thorLock = true;
       try {
-        const enemies = fighters.filter(o => o !== fighter && !o.dead);
-        const pets = Registry.getActivePets().filter(p => p.owner !== fighter);
+        const enemies = fighters.filter(o => o !== fighter && !o.dead && !Registry.isFriendly(fighter, o));
+        const pets = Registry.getActivePets().filter(p => p.owner !== fighter && !Registry.isFriendly(fighter, p.owner));
         let lx = clamp(fighter.hip.x + fighter.facing * 95, WALL_L + 20, WALL_R - 20);
         if (enemies.length) {
           enemies.sort((a, b) => dist(fighter.hip.x, fighter.hip.y, a.hip.x, a.hip.y) - dist(fighter.hip.x, fighter.hip.y, b.hip.x, b.hip.y));
@@ -140,12 +141,11 @@
         shake = Math.max(shake, 8);
         for (const en of enemies) {
           if (Math.abs(en.hip.x - lx) < 58) {
-            dealDamage(fighter, en, fighter.stat('damage') * 0.65, en.chest.x, en.chest.y, rand(-4, 4), -6, false, 'hit', 'SÉT!', 'torso', false);
-            if (!isGodLike(en) && !Registry.isMinorStunImmune(en)) en.shockTimer = 0.4;
+            if (dealDamage(fighter, en, fighter.stat('damage') * 0.65, en.chest.x, en.chest.y, rand(-4, 4), -6, false, 'hit', 'SÉT!', 'torso', false) && !en.dead && !isGodLike(en) && !Registry.isMinorStunImmune(en)) en.shockTimer = 0.4;
           }
         }
         for (const dr of dragons) {
-          if (!dr.dead && dr.owner !== fighter && Math.abs(dr.x - lx) < 68) {
+          if (!dr.dead && dr.owner !== fighter && !Registry.isFriendly(fighter, dr.owner) && Math.abs(dr.x - lx) < 68) {
             dr.takeDamage(fighter.stat('damage') * 0.65, fighter, dr.x, dr.y, true);
           }
         }
