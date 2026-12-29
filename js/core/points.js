@@ -85,7 +85,7 @@ const DEFAULT_ARMOR_PTS = {
   none: 0, cloak: 50, riceCooker: 75, strawArmor: 125, wood: 150,
   magnetArmor: 170, timeBombArmor: 205, glassArmor: 225, rollerSkates: 225,
   protective: 250, bubbleArmor: 275, spring: 300, jetpack: 300,
-  frostArmor: 325, thorn: 350, iron: 450, silverArmor: 600, samurai: 600, heavy: 900,
+  frostArmor: 325, thorn: 350, iron: 450, spartanArmor: 520, silverArmor: 600, samurai: 600, knightArmor: 680, heavy: 900,
   energy: 5000, ironman: 5000,
 };
 

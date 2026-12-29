@@ -89,6 +89,26 @@ const MenuUI = {
       .mui-modal{position:fixed;inset:0;z-index:90;background:rgba(4,7,14,.86);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:12px;}
       .mui-modal-box{width:min(920px,100%);max-height:88vh;background:#0f172a;border:1px solid rgba(148,163,184,.35);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;}
       @media(max-width:520px){.mui-hero{grid-template-columns:1fr;}.mui-preview-box{width:100%;height:112px;}}
+      @media (max-height: 560px) {
+        .menu-overlay{padding:4px;}
+        .menu-box{max-height:98vh;border-radius:10px;}
+        .menu-header{padding:4px 10px;gap:4px;}
+        .menu-title{display:none;}
+        .menu-globals{gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%;}
+        .menu-globals::-webkit-scrollbar{display:none;}
+        .menu-body{padding:6px;}
+        .menu-footer{padding:4px 10px;}
+        .menu-footer button.primary{padding:5px 14px;font-size:12px;}
+        .mui-top-sticky{position:static;box-shadow:none;}
+        .mui-modebar{padding:4px 6px;gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;}
+        .mui-modebar::-webkit-scrollbar{display:none;}
+        .mui-mode-btn,.mui-modebar button,.mui-modebar select{flex:0 0 auto;padding:4px 8px;font-size:10.5px;}
+        .mui-catwrap{padding:3px 6px;}
+        .mui-cat{padding:4px 8px;font-size:10.5px;}
+        .mui-card{max-height:none;overflow:visible;}
+        .mui-scroll-body{overflow-y:visible;padding:7px;gap:6px;}
+        .mui-sticky-top{position:static;padding:5px 8px;}
+      }
     `;
     document.head.appendChild(st);
     if (!this._winBound) {

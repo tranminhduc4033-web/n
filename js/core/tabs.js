@@ -37,6 +37,14 @@ const TabsMode = {
     { key: 'maSoi',        icon: '🐺', name: 'Ma Sói Chúa',   weapon: 'none',         armor: 'none',        skills: ['maSoi'],                  style: 'muaythai', pers: 'reckless', stats: { maxHp: 850,  damage: 30, speed: 1.10, attackSpeed: 1.20, defense: 12 } },
     { key: 'elephant',     icon: '🐘', name: 'Kỵ Voi',        weapon: 'spear',        armor: 'samurai',     skills: ['elephant'],               style: 'sumo',     pers: 'strong',   stats: { maxHp: 680,  damage: 24, speed: 0.95, attackSpeed: 1.00, defense: 16 } },
     { key: 'destroyBoss',  icon: '👑', name: 'Thần Hủy Diệt', weapon: 'destroyScythe', armor: 'heavy',      skills: ['destroyGod'],             style: 'free',     pers: 'strong',   stats: { maxHp: 1600, damage: 48, speed: 1.10, attackSpeed: 1.25, defense: 26 } },
+	{ key: 'spartan', icon: '🛡️', name: 'Spartan', weapon: 'shield', armor: 'spartanArmor', skills: [], style: 'sumo', pers: 'tough', stats: { maxHp: 380, damage: 18, speed: 0.96, attackSpeed: 1.05, defense: 14, mp: 0, mpRegen: 0, dodgeRate: 0 } },
+	{ key: 'royalKnight', icon: '👑', name: 'Hiệp Sĩ',      weapon: 'longSword',   armor: 'knightArmor', skills: ['tackle'],      style: 'karate',   pers: 'strong',   stats: { maxHp: 520, damage: 24, speed: 1.00, attackSpeed: 1.12, defense: 18, mp: 0, mpRegen: 0, dodgeRate: 5 } },
+	{ key: 'snowman',     icon: '⛄', name: 'Người Tuyết',  weapon: 'none',        armor: 'none',        skills: ['snowman'],     style: 'free',     pers: 'cautious', stats: { maxHp: 280, damage: 14, speed: 0.92, attackSpeed: 1.00, defense: 6, mp: 0, mpRegen: 0 } },
+	{ key: 'necromancer', icon: '💀', name: 'Chiêu Hồn Sư', weapon: 'staff',       armor: 'none',        skills: ['necromancer'], style: 'free',     pers: 'cautious', stats: { maxHp: 340, damage: 18, speed: 0.95, attackSpeed: 1.00, defense: 8, mp: 200, mpRegen: 25 } },
+	{ key: 'catapult',    icon: '🪨', name: 'Máy Bắn Đá',   weapon: 'none',        armor: 'wood',        skills: ['catapult'],    style: 'free',     pers: 'timid',    stats: { maxHp: 260, damage: 24, speed: 0.85, attackSpeed: 0.90, defense: 8, mp: 0, mpRegen: 0 } },
+	{ key: 'bomber', icon: '💣', name: 'Cảm Tử Quân', weapon: 'none',      armor: 'none',  skills: ['bomber'], style: 'free',     pers: 'reckless', stats: { maxHp: 110, damage: 18, speed: 1.25, attackSpeed: 1.0,  defense: 2 } },
+	{ key: 'mummy',  icon: '🏺', name: 'Xác Ướp',     weapon: 'none',      armor: 'none',  skills: ['mummy'],  style: 'wrestling', pers: 'tough',   stats: { maxHp: 460, damage: 20, speed: 0.92, attackSpeed: 0.95, defense: 14 } },
+	{ key: 'ronin',  icon: '⛩️', name: 'Kiếm Khách',  weapon: 'longSword', armor: 'none',  skills: ['ronin'],  style: 'karate',   pers: 'cautious', stats: { maxHp: 340, damage: 26, speed: 1.15, attackSpeed: 1.25, defense: 8 } },
 	{ key: 'caveman',     icon: '🦴', name: 'Người Tiền Sử', weapon: 'cavemanClub', armor: 'none', skills: ['caveman'],    style: 'baji',     pers: 'reckless', stats: { maxHp: 380, damage: 22, speed: 1.05, attackSpeed: 1.00, defense: 10 } },
     { key: 'cavalry',     icon: '🐎', name: 'Kỵ Thương',     weapon: 'spear',       armor: 'iron', skills: ['horseRider'], style: 'free',     pers: 'hothead',  stats: { maxHp: 320, damage: 20, speed: 1.10, attackSpeed: 1.10, defense: 10 } },
     { key: 'horseArcher', icon: '🏇', name: 'Kỵ Cung',       weapon: 'bow',         armor: 'wood', skills: ['horseRider'], style: 'ninjutsu', pers: 'cautious', stats: { maxHp: 220, damage: 15, speed: 1.05, attackSpeed: 1.15, defense: 6, accuracy: 90 } },
@@ -84,6 +92,27 @@ const TabsMode = {
         .tabs-unit.on{border-color:#fde047;background:rgba(250,204,21,.16);box-shadow:0 0 12px rgba(250,204,21,.35);}
         .tabs-unit small{font-size:9.5px;color:#fde047;font-weight:800;}
         .tabs-fight-btn{background:linear-gradient(135deg,#22c55e,#16a34a) !important;color:#052e16 !important;font-weight:900 !important;padding:7px 18px !important;font-size:13px !important;border-color:transparent !important;box-shadow:0 4px 16px rgba(34,197,94,.4);}
+        .tabs-roster{scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+        .tabs-roster::-webkit-scrollbar{display:none;}
+        .tabs-row-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;}
+        .tabs-row-top::-webkit-scrollbar{display:none;}
+        .tabs-roster-wrap{display:flex;align-items:center;gap:4px;min-width:0;}
+        .tabs-roster-wrap .tabs-roster{flex:1 1 auto;min-width:0;cursor:grab;}
+        .tabs-roster-wrap .tabs-roster:active{cursor:grabbing;}
+        .tabs-arr{flex:0 0 auto;padding:6px 8px !important;border-radius:7px;background:#152033;color:#fde047;border:1px solid rgba(148,163,184,.3);font-weight:900;}
+        @media (max-height: 540px) {
+          #tabsBar{padding:4px 8px 6px;gap:4px;}
+          #tabsBar button{padding:3px 7px;font-size:10.5px;border-radius:6px;}
+          .tabs-fight-btn{padding:4px 12px !important;font-size:11.5px !important;}
+          .tabs-score{font-size:10.5px;gap:6px;white-space:nowrap;}
+          .tabs-roster{gap:4px;}
+          .tabs-unit{min-width:auto;flex-direction:row;padding:4px 8px;gap:5px;border-radius:7px;font-size:10.5px;white-space:nowrap;}
+          .tabs-unit .tu-icon{font-size:14px !important;}
+          .tabs-unit small{font-size:9.5px;}
+          .tabs-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+          .tabs-row::-webkit-scrollbar{display:none;}
+          .tabs-row > *{flex:0 0 auto;}
+        }
       `;
       document.head.appendChild(st);
     }
@@ -523,7 +552,7 @@ const TabsMode = {
 
     this.uiEl.innerHTML = `
       <div class="tabs-row">
-        <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+        <div class="tabs-row-top">
           <button id="tbHome">🏠 Trang Đầu</button>
           <button id="tbPlace" class="${this.tool === 'place' ? 'active' : ''}" ${this.phase !== 'placement' ? 'disabled' : ''}>➕ Đặt Lính</button>
           <button id="tbErase" class="${this.tool === 'erase' ? 'active' : ''}" ${this.phase !== 'placement' ? 'disabled' : ''}>🧹 Xóa</button>
@@ -542,18 +571,22 @@ const TabsMode = {
           <span style="color:#fde047;">VS</span>
           <span class="tabs-red">(${rUnits.length}) ${rPts.toLocaleString()}đ 🔴</span>
         </div>
-        <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+        <div class="tabs-row-top">
           ${this.phase === 'placement'
             ? `<button id="tbClear">🗑️ Xóa Hết</button><button id="tbFight" class="tabs-fight-btn">▶ CHIẾN!</button>`
             : `<button id="tbResetForm" class="tabs-fight-btn">↺ Xếp Lại</button><button id="tbRematch">↻ Đấu Lại</button>`}
         </div>
       </div>
-      ${this.phase === 'placement' ? `<div class="tabs-roster">${roster.map(u => `
+      ${this.phase === 'placement' ? `<div class="tabs-roster-wrap">
+        <button id="tbRosL" class="tabs-arr">◀</button>
+        <div class="tabs-roster" id="tbRoster">${roster.map(u => `
         <button class="tabs-unit ${this.selectedKey === u.key ? 'on' : ''}" data-k="${u.key}">
-          <span style="font-size:18px;">${u.icon}</span>
+          <span class="tu-icon" style="font-size:18px;">${u.icon}</span>
           <span>${u.name}</span>
           <small>${u.pts.toLocaleString()}đ</small>
-        </button>`).join('')}</div>` : ''}
+          </button>`).join('')}</div>
+        <button id="tbRosR" class="tabs-arr">▶</button>
+      </div>` : ''}
     `;
 
     this.uiEl.querySelector('#tbHome').onclick = () => this.closeToStart();
@@ -583,8 +616,43 @@ const TabsMode = {
     if (this.uiEl.querySelector('#tbResetForm')) this.uiEl.querySelector('#tbResetForm').onclick = () => this.resetWorldForPlacement();
     if (this.uiEl.querySelector('#tbRematch')) this.uiEl.querySelector('#tbRematch').onclick = () => this.startFight();
 
-    this.uiEl.querySelectorAll('.tabs-unit').forEach(btn => {
-      btn.onclick = () => { this.selectedKey = btn.dataset.k; this.tool = 'place'; this.renderBar(); };
-    });
+    const ros = this.uiEl.querySelector('#tbRoster');
+    if (ros) {
+      ros.scrollLeft = this._rosterScroll || 0;
+      let drag = false, sx = 0, ss = 0, moved = false;
+      ros.addEventListener('scroll', () => { this._rosterScroll = ros.scrollLeft; });
+      ros.addEventListener('wheel', e => {
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+          e.preventDefault();
+          ros.scrollLeft += e.deltaY;
+          this._rosterScroll = ros.scrollLeft;
+        }
+      }, { passive: false });
+      ros.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'touch' || e.button !== 0) return;
+        drag = true; moved = false; sx = e.clientX; ss = ros.scrollLeft;
+      });
+      ros.addEventListener('pointermove', e => {
+        if (!drag) return;
+        const dx = e.clientX - sx;
+        if (Math.abs(dx) > 5) moved = true;
+        if (moved) { ros.scrollLeft = ss - dx; this._rosterScroll = ros.scrollLeft; }
+      });
+      const stop = () => { drag = false; };
+      ros.addEventListener('pointerup', stop);
+      ros.addEventListener('pointerleave', stop);
+      ros.addEventListener('pointercancel', stop);
+      this.uiEl.querySelector('#tbRosL').onclick = () => ros.scrollBy({ left: -240, behavior: 'smooth' });
+      this.uiEl.querySelector('#tbRosR').onclick = () => ros.scrollBy({ left: 240, behavior: 'smooth' });
+      this.uiEl.querySelectorAll('.tabs-unit').forEach(btn => {
+        btn.onclick = () => {
+          if (moved) { moved = false; return; }
+          this._rosterScroll = ros.scrollLeft;
+          this.selectedKey = btn.dataset.k;
+          this.tool = 'place';
+          this.renderBar();
+        };
+      });
+    }
   },
 };
