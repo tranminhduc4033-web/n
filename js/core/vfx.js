@@ -134,7 +134,7 @@ const VFX = (() => {
   function drawSlashTrail(ctx, f, st, time) {
     const active = f.isAttackActive && f.isAttackActive();
     let tip = null;
-    const kick = active && ['kick', 'spinKick', 'dropKick', 'trip', 'wallAmbush'].includes(f.attackType);
+    const kick = active && ['kick', 'spinKick', 'dropKick', 'trip'].includes(f.attackType);
     let limbKey = null;
     if (kick) {
       limbKey = f.canUse('rLeg') ? 'rFoot' : 'lFoot';
@@ -247,12 +247,31 @@ const VFX = (() => {
       }
     }
     if (f.wetTimer > 0) {
-      ctx.save(); ctx.strokeStyle = alphaColor('#2dd4bf', 0.4); ctx.lineWidth = 1.3 * s;
-      ctx.beginPath(); ctx.ellipse(cx, cy + 8 * s, 20 * s, 28 * s, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-      for (let i = 0; i < 2; i++) {
-        const x = cx + Math.sin(t * 3 + i * 2.1) * 18 * s, y = cy - 10 * s + ((t * 22 + i * 15) % (42 * s));
-        ctx.save(); ctx.fillStyle = alphaColor('#5eead4', 0.6); ctx.beginPath(); ctx.ellipse(x, y, 1.6 * s, 2.8 * s, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      ctx.save();
+      ctx.fillStyle = 'rgba(56,189,248,.48)';
+      ctx.beginPath();
+      ctx.arc(hx, hy - f.head.r * 0.25, f.head.r * 0.85, Math.PI, 0);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(186,230,253,.8)';
+      ctx.lineWidth = 1.6 * s;
+      ctx.beginPath();
+      ctx.arc(hx + f.facing * 2 * s, hy - f.head.r * 0.35, f.head.r * 0.55, -2.3, -0.8);
+      ctx.stroke();
+      for (let i = 0; i < 5; i++) {
+        const prog = ((t * 1.65 + i * 0.23) % 1);
+        const dx = (i % 2 === 0 ? -1 : 1) * (4 + i * 3.2) * s;
+        const basePt = i < 2 ? hy : (i < 4 ? cy : f.rHand.y);
+        const bx = (i < 2 ? hx : (i < 4 ? cx : f.rHand.x)) + dx;
+        const by = basePt + prog * 34 * s;
+        ctx.globalAlpha = (1 - prog) * 0.9;
+        ctx.fillStyle = i % 2 ? '#38bdf8' : '#bae6fd';
+        ctx.beginPath();
+        ctx.moveTo(bx, by - 4.5 * s);
+        ctx.quadraticCurveTo(bx + 3.2 * s, by + 1 * s, bx, by + 3.5 * s);
+        ctx.quadraticCurveTo(bx - 3.2 * s, by + 1 * s, bx, by - 4.5 * s);
+        ctx.fill();
       }
+      ctx.restore();
     }
     if (f.spitBlindTimer > 0) {
       ctx.save(); ctx.fillStyle = 'rgba(186,230,253,.52)'; ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 1.2 * s;
@@ -329,19 +348,6 @@ const VFX = (() => {
         ctx.moveTo(hx2, hy2 + r); ctx.lineTo(hx2, hy2 + r + 4 * s); ctx.stroke(); ctx.restore();
       }
     }
-    if (f.state === 'TAUNT' && f.stateTimer > 0) {
-      const target = f._cachedTarget && !f._cachedTarget.dead
-        ? f._cachedTarget
-        : (typeof fighters !== 'undefined' && fighters.find(o => o.id === f.targetId && o !== f));
-      if (target) {
-        const tx = target.head.x, ty = target.head.y, dx = tx - hx, dy = ty - hy, len = Math.hypot(dx, dy) || 1;
-        const px = -dy / len, py = dx / len;
-        for (let i = 0; i < 3; i++) {
-          const spread = (10 + i * 7) * s, endX = hx + dx * (0.22 + i * 0.15), endY = hy + dy * (0.22 + i * 0.15);
-          strokePoints(ctx, [{ x: hx + px * spread * 0.18, y: hy + py * spread * 0.18 }, { x: endX + px * spread, y: endY + py * spread }, { x: endX - px * spread, y: endY - py * spread }], i % 2 ? '#fbbf24' : '#ef4444', 1.4 * s, 0.5);
-        }
-      }
-    }
     if (f.wallBreakStep > 0) {
       const side = f.wallBreakSide || (f.hip.x < W / 2 ? -1 : 1);
       const startX = side < 0 ? WALL_L + 20 * s : WALL_R - 20 * s;
@@ -351,7 +357,6 @@ const VFX = (() => {
       } else if (f.wallBreakStep <= 4) {
         strokePoints(ctx, [{ x: startX, y: H * 0.44 }, { x: otherX, y: H * 0.28 }], '#facc15', 1.8 * s, 0.56);
       } else if (f.wallBreakTarget) {
-        strokePoints(ctx, [{ x: f.hip.x, y: f.hip.y }, { x: f.wallBreakTarget.head.x, y: f.wallBreakTarget.head.y - 8 * s }], '#fde047', 2 * s, 0.68);
         if (f.wallBreakStep === 6) drawStar(ctx, f.wallBreakTarget.head.x, f.wallBreakTarget.head.y, 14 * s, '#fef08a', t * 2, 0.62);
       }
     }
@@ -443,16 +448,6 @@ const VFX = (() => {
         const a = t * 2 + i * Math.PI * 2 / 3, px = x + Math.cos(a) * r * 0.56, py = y - p * 20 * s - Math.sin(a) * 4 * s;
         strokePoints(ctx, [{ x: px - 2.5 * s, y: py }, { x: px + 2.5 * s, y: py }], '#4ade80', 1.2 * s, fade * 0.58);
         strokePoints(ctx, [{ x: px, y: py - 2.5 * s }, { x: px, y: py + 2.5 * s }], '#4ade80', 1.2 * s, fade * 0.58);
-      }
-    } else if (e.type === 'taunt') {
-      if (d.fighter && d.target) {
-        const a = Math.atan2(d.target.head.y - d.fighter.head.y, d.target.head.x - d.fighter.head.x);
-        ctx.save(); ctx.globalAlpha *= fade; ctx.translate(d.fighter.head.x, d.fighter.head.y); ctx.rotate(a);
-        for (let i = 0; i < 3; i++) {
-          ctx.strokeStyle = alphaColor(i % 2 ? '#fbbf24' : '#ef4444', fade * 0.55); ctx.lineWidth = 1.4;
-          ctx.beginPath(); ctx.arc(0, 0, 18 + i * 5 + p * 6, -0.5, 0.5); ctx.stroke();
-        }
-        ctx.restore();
       }
     } else if (e.type === 'wallBreaker' && d.fighter) {
       const f = d.fighter, side = d.side || -1;

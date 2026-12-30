@@ -19,6 +19,7 @@ let isVoidMap = false;
 let isDestructibleMap = false;
 let isWindmillMap = false;
 let isWideMap = false;
+let isBossMap = false;
 let wideProps = { trees: [], rocks: [], grasses: [] };
 
 let simSpeed = 0.75;
@@ -41,18 +42,25 @@ function buildMap(id) {
   isDestructibleMap = false;
   isWindmillMap = false;
   isWideMap = false;
+  isBossMap = false;
   wideProps = { trees: [], rocks: [], grasses: [] };
   WALL_L = 44;
   WALL_R = W - 44;
   CEIL = 34;
   FLOOR = H - 32;
 
-  const base = () => [
-    { x: WALL_L, y: FLOOR, w: WALL_R - WALL_L, h: 60, floor: true, lava: isLavaMap },
-    { x: isWideMap ? WALL_L - 60 : 0, y: 0, w: isWideMap ? 60 : WALL_L, h: H, wall: true },
-    { x: WALL_R, y: 0, w: isWideMap ? 60 : W - WALL_R, h: H, wall: true },
-    { x: isWideMap ? WALL_L - 60 : 0, y: 0, w: isWideMap ? WALL_R - WALL_L + 120 : W, h: CEIL, ceil: true },
-  ];
+  const base = () => {
+    const wallTop = Math.min(0, CEIL - 60);
+    const wallH = (FLOOR + 60) - wallTop;
+    const ceilY = CEIL < 34 ? CEIL - 60 : 0;
+    const ceilH = CEIL - ceilY;
+    return [
+      { x: WALL_L, y: FLOOR, w: WALL_R - WALL_L, h: 60, floor: true, lava: isLavaMap },
+      { x: isWideMap ? WALL_L - 60 : 0, y: wallTop, w: isWideMap ? 60 : WALL_L, h: wallH, wall: true },
+      { x: WALL_R, y: wallTop, w: isWideMap ? 60 : W - WALL_R, h: wallH, wall: true },
+      { x: isWideMap ? WALL_L - 60 : 0, y: ceilY, w: isWideMap ? WALL_R - WALL_L + 120 : W, h: ceilH, ceil: true },
+    ];
+  };
 
   if (id === 'empty') {
     platforms = base();
@@ -117,6 +125,19 @@ function buildMap(id) {
         destroyed: false,
       });
     }
+  } else if (id === 'wide15') {
+    isWideMap = true;
+    WALL_L = -234;
+    WALL_R = 1434;
+    platforms = [...base()];
+  } else if (id === 'bossArena') {
+    isWideMap = true;
+    isBossMap = true;
+    WALL_L = -660;
+    WALL_R = 1860;
+    CEIL = -240;
+    FLOOR = H - 32;
+    platforms = [...base()];
   } else if (id === 'wide') {
     isWideMap = true;
     WALL_L = -1068;
@@ -281,9 +302,9 @@ function solveLink(a, b, len, st = 0.92) {
 function kneeFwd(hip, knee, foot, f) {
   const mx = (hip.x + foot.x) * 0.5;
   const s = Math.hypot(knee.x - hip.x, knee.y - hip.y) / 28 || 1;
-  const targetX = mx + f * Math.max(0.35, 1.2 * s);
+  const targetX = mx + f * Math.max(0.3, 0.9 * s);
   if ((f === 1 && knee.x < targetX) || (f === -1 && knee.x > targetX)) {
-    knee.x += (targetX - knee.x) * 0.22;
+    knee.x += (targetX - knee.x) * 0.12;
   }
 }
 

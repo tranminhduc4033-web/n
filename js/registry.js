@@ -223,8 +223,20 @@ const Registry = {
 
   runOnIncomingDamage(atk, def, ctx) {
     this._ensureCache();
-    for (const d of this._hooks.onIncomingDamage) {
-      if (d.onIncomingDamage(atk, def, ctx) === true || ctx.cancel) return true;
+    const list = this._hooks.onIncomingDamage;
+    // Chạy các plugin thuộc về bên TẤN CÔNG trước để thiết lập cờ: pierceAll, ignoreArmor, forceCrit...
+    for (let i = 0; i < list.length; i++) {
+      const d = list[i];
+      if (this._applies(d, atk)) {
+        if (d.onIncomingDamage(atk, def, ctx) === true || ctx.cancel) return true;
+      }
+    }
+    // Sau đó chạy các plugin phòng thủ của bên BỊ ĐÁNH
+    for (let i = 0; i < list.length; i++) {
+      const d = list[i];
+      if (!this._applies(d, atk)) {
+        if (d.onIncomingDamage(atk, def, ctx) === true || ctx.cancel) return true;
+      }
     }
     return false;
   },
@@ -279,13 +291,21 @@ const Registry = {
   runDrawWorld(ctx) {
     this._ensureCache();
     const list = this._hooks.onDrawWorld;
-    for (let i = 0; i < list.length; i++) list[i].onDrawWorld(ctx);
+    for (let i = 0; i < list.length; i++) {
+      ctx.save();
+      try { list[i].onDrawWorld(ctx); }
+      finally { ctx.restore(); }
+    }
   },
 
   runDrawFighter(ctx, fighter) {
     this._ensureCache();
     const list = this._hooks.onDrawFighter;
-    for (let i = 0; i < list.length; i++) list[i].onDrawFighter(ctx, fighter);
+    for (let i = 0; i < list.length; i++) {
+      ctx.save();
+      try { list[i].onDrawFighter(ctx, fighter); }
+      finally { ctx.restore(); }
+    }
   },
 
   runDrawWeapon(ctx, fighter, w, s) {

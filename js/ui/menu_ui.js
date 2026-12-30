@@ -9,6 +9,9 @@ const MenuUI = {
   editFloorNum: 1,
   cardTabs: ['equip', 'equip', 'equip', 'equip'], // 'equip' | 'skills' | 'stats'
   cardSearch: ['', '', '', ''],
+  cardGroups: ['basic', 'basic', 'basic', 'basic'],
+  _cardCatScrolls: [0, 0, 0, 0],
+  _justSwitchedTab: -1,
   showFloorTools: false,
   tooltipEl: null,
   pointModalEl: null,
@@ -44,7 +47,7 @@ const MenuUI = {
       .mui-mode-btn.on{background:linear-gradient(135deg,#38bdf8,#818cf8);color:#061220;border-color:transparent;box-shadow:0 0 14px rgba(56,189,248,.45);}
       .mui-mode-btn.tower.on{background:linear-gradient(135deg,#f59e0b,#ef4444);color:#1a0705;box-shadow:0 0 14px rgba(245,158,11,.45);}
       .mui-floortools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:7px 12px;background:#0d1626;border-bottom:1px solid rgba(148,163,184,.16);}
-      #fighterCards{display:flex !important;flex-direction:column !important;gap:10px !important;}
+      #fighterCards{display:flex !important;flex-direction:column !important;gap:8px !important;height:100%;min-height:0;}
       .mui-catwrap{display:flex;align-items:center;gap:4px;background:#0d1524;border-bottom:1px solid rgba(148,163,184,.18);padding:6px 8px;min-width:0;}
       .mui-catarr{flex:0 0 auto;padding:6px 9px;border-radius:7px;background:#152033;color:#fde047;border:1px solid rgba(148,163,184,.25);cursor:pointer;font-weight:900;}
       .mui-catbar{flex:1 1 auto;min-width:0;display:flex;gap:6px;overflow-x:auto;padding:2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;cursor:grab;}
@@ -53,47 +56,62 @@ const MenuUI = {
       .mui-top-sticky{position:sticky;top:0;z-index:25;background:#0d1421;box-shadow:0 6px 18px rgba(0,0,0,.5);}
       .mui-cat{flex:0 0 auto;padding:6px 11px;border-radius:8px;font-size:11.5px;font-weight:700;background:#131d30;color:#94a3b8;border:1px solid rgba(148,163,184,.22);cursor:pointer;transition:.15s;}
       .mui-cat.on{background:rgba(56,189,248,.22);color:#e0f2fe;border-color:#38bdf8;box-shadow:0 0 12px rgba(56,189,248,.45);}
-      .mui-layout{display:grid;gap:10px;align-items:stretch;width:100%;}
+      .mui-layout{display:grid;gap:10px;align-items:stretch;width:100%;flex:1 1 auto;min-height:0;}
       .mui-layout.cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}
       .mui-layout.cols-3{grid-template-columns:repeat(3,minmax(0,1fr));}
       .mui-layout.cols-4{grid-template-columns:repeat(4,minmax(0,1fr));}
       .mui-layout.cols-4 .mui-hero{grid-template-columns:1fr;}
-      .mui-layout.cols-4 .mui-preview-box{width:100%;height:102px;}
+      .mui-layout.cols-4 .mui-preview-box{width:100%;height:112px;}
       .mui-layout.cols-4 .stat-row{grid-template-columns:72px 1fr 46px;font-size:10.5px;}
       .mui-layout.cols-3 .mui-hero{grid-template-columns:104px 1fr;}
       .mui-layout.cols-3 .mui-preview-box{width:104px;height:114px;}
       @media(max-width:960px){.mui-layout.cols-4{grid-template-columns:repeat(2,minmax(0,1fr));}}
       @media(max-width:680px){.mui-layout.cols-2,.mui-layout.cols-3,.mui-layout.cols-4{grid-template-columns:1fr;}}
-      .mui-card{background:#111a2b;border:1px solid rgba(148,163,184,.24);border-radius:12px;display:flex;flex-direction:column;max-height:calc(94vh - 205px);overflow:hidden;position:relative;}
-      .mui-sticky-top{position:sticky;top:0;z-index:5;background:#131e33;padding:8px 10px;border-bottom:1px solid rgba(148,163,184,.2);display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;}
+      .mui-card{background:#111a2b;border:1px solid rgba(148,163,184,.24);border-radius:12px;display:flex;flex-direction:column;height:100%;min-height:0;overflow:hidden;position:relative;}
+      .mui-sticky-top{position:sticky;top:0;z-index:5;background:#131e33;padding:8px 10px;border-bottom:1px solid rgba(148,163,184,.2);display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;}
+      .mui-sticky-top::-webkit-scrollbar{display:none;}
       .mui-pts-pill{font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:#1e293b;color:#fde047;border:1px solid rgba(253,224,71,.4);}
       .mui-pts-pill.over{background:#7f1d1d;color:#fecaca;border-color:#ef4444;}
-      .mui-scroll-body{overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;flex:1 1 auto;}
+      .mui-scroll-body{overflow-y:auto;scrollbar-gutter:stable;padding:10px;display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0;}
+      .mui-tab-pane{display:flex;flex-direction:column;gap:7px;flex:1 1 auto;min-height:0;}
+      .mui-tab-pane.anim{animation:muiTabIn .16s cubic-bezier(.2,.8,.2,1);}
+      @keyframes muiTabIn{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:none;}}
+      .mui-catwrap.in-card{background:#0b1220;border:1px solid rgba(148,163,184,.18);border-radius:8px;padding:4px 5px;flex:0 0 auto;}
+      .mui-catwrap.in-card .mui-cat{padding:4px 8px;font-size:10.5px;}
+      .mui-catwrap.in-card .mui-catarr{padding:4px 7px;font-size:10.5px;}
       .mui-hero{display:grid;grid-template-columns:116px 1fr;gap:10px;align-items:center;}
       .mui-hero>div{min-width:0;}
       .mui-card select,.mui-card input[type="text"],.mui-card input[type="search"]{width:100%;min-width:0;max-width:100%;box-sizing:border-box;}
       .mui-preview-box{width:116px;height:124px;border-radius:10px;background:radial-gradient(circle at 50% 45%,#17253e,#080d17);border:1.5px dashed rgba(148,163,184,.32);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;transition:.15s;}
       .mui-preview-box.drop-over{border-color:#fde047;box-shadow:0 0 18px rgba(253,224,71,.5);background:#1b2a47;}
-      .mui-preview-box canvas{width:auto !important;height:100% !important;max-width:100% !important;object-fit:contain;display:block;}
+      .mui-preview-box canvas{width:100% !important;height:100% !important;object-fit:contain;display:block;}
       .mui-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#0a111e;padding:4px;border-radius:9px;border:1px solid rgba(148,163,184,.18);}
       .mui-tab{padding:5px 4px;border-radius:6px;font-size:11px;font-weight:700;background:transparent;border:none;color:#94a3b8;cursor:pointer;text-align:center;transition:.12s;}
       .mui-tab:hover{color:#e2e8f0;background:rgba(148,163,184,.08);}
       .mui-tab.on{background:rgba(56,189,248,.22);color:#e0f2fe;box-shadow:inset 0 0 0 1px rgba(56,189,248,.5);}
-      .mui-chips-box{min-height:142px;max-height:210px;overflow-y:auto;padding:7px;background:rgba(11,17,28,.65);border:1px solid rgba(148,163,184,.18);border-radius:8px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:5px;scrollbar-width:thin;}
+      .mui-chips-box{flex:1 1 auto;min-height:130px;overflow-y:auto;scrollbar-gutter:stable;padding:7px;background:rgba(11,17,28,.65);border:1px solid rgba(148,163,184,.18);border-radius:8px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:5px;scrollbar-width:thin;}
       .mui-chip{font-size:11px;padding:4.5px 8px;border-radius:6px;border:1px solid rgba(148,163,184,.25);background:#0f172a;color:#94a3b8;cursor:pointer;transition:.14s;user-select:none;}
       .mui-chip:hover{border-color:#cbd5e1;color:#fff;}
       .mui-chip.on{background:rgba(56,189,248,.22);border-color:#38bdf8;color:#e0f2fe;font-weight:700;box-shadow:0 0 10px rgba(56,189,248,.42);}
       .mui-chip.locked{opacity:.35;text-decoration:line-through;border-color:rgba(239,68,68,.55);cursor:not-allowed;}
-      .mui-tower-fog{position:relative;background:#070b13;border:1px solid rgba(148,163,184,.2);border-radius:12px;padding:24px 14px;text-align:center;color:#94a3b8;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:260px;filter:brightness(.82);}
+      .mui-tower-fog{position:relative;background:#070b13;border:1px solid rgba(148,163,184,.2);border-radius:12px;padding:24px 14px;text-align:center;color:#94a3b8;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;min-height:260px;filter:brightness(.82);}
       .mui-tooltip{position:fixed;z-index:999;pointer-events:none;background:rgba(7,11,20,.96);border:1.5px solid #fde047;border-radius:9px;padding:7px 10px;max-width:250px;box-shadow:0 10px 28px rgba(0,0,0,.75);font-size:11.5px;color:#e2e8f0;display:none;}
       .mui-modal{position:fixed;inset:0;z-index:90;background:rgba(4,7,14,.86);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:12px;}
       .mui-modal-box{width:min(920px,100%);max-height:88vh;background:#0f172a;border:1px solid rgba(148,163,184,.35);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;}
+      @media(max-width:960px){.mui-layout.cols-4 .mui-card,.mui-layout.cols-4 .mui-tower-fog{height:500px;}}
+      @media(max-width:680px), (max-height:560px){
+        #fighterCards{height:auto;}
+        .mui-layout{flex:0 0 auto;}
+        .mui-card{height:auto;max-height:none;overflow:visible;}
+        .mui-scroll-body{overflow-y:visible;padding:8px;scrollbar-gutter:auto;}
+        .mui-chips-box{flex:0 0 auto;min-height:140px;max-height:230px;}
+        .mui-sticky-top{position:static;}
+      }
       @media(max-width:520px){.mui-hero{grid-template-columns:1fr;}.mui-preview-box{width:100%;height:112px;}}
       @media (max-height: 560px) {
         .menu-overlay{padding:4px;}
         .menu-box{max-height:98vh;border-radius:10px;}
         .menu-header{padding:4px 10px;gap:4px;}
-        .menu-title{display:none;}
         .menu-globals{gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%;}
         .menu-globals::-webkit-scrollbar{display:none;}
         .menu-body{padding:6px;}
@@ -105,7 +123,7 @@ const MenuUI = {
         .mui-mode-btn,.mui-modebar button,.mui-modebar select{flex:0 0 auto;padding:4px 8px;font-size:10.5px;}
         .mui-catwrap{padding:3px 6px;}
         .mui-cat{padding:4px 8px;font-size:10.5px;}
-        .mui-card{max-height:none;overflow:visible;}
+        .mui-card{height:auto;max-height:none;overflow:visible;}
         .mui-scroll-body{overflow-y:visible;padding:7px;gap:6px;}
         .mui-sticky-top{position:static;padding:5px 8px;}
       }
@@ -122,7 +140,10 @@ const MenuUI = {
       });
       const endDrag = () => {
         const st = this._catDrag;
-        if (st.on && st.bar) this._catScroll = st.bar.scrollLeft;
+        if (st.on && st.bar) {
+          if (st.cardIdx !== undefined) this._cardCatScrolls[st.cardIdx] = st.bar.scrollLeft;
+          else this._catScroll = st.bar.scrollLeft;
+        }
         st.on = false;
       };
       window.addEventListener('pointerup', endDrag);
@@ -179,8 +200,9 @@ const MenuUI = {
     const Wp = cv.width, Hp = cv.height;
     pctx.clearRect(0, 0, Wp, Hp);
     const col = COLORS[cfg.colorIdx] || COLORS[0];
-    const s = clamp((cfg.stats.height || 170) / 170, 0.52, 1.35) * 0.86;
-    const cx = Wp / 2, baseY = Hp - 14;
+    const rawS = clamp((cfg.stats.height || 170) / 170, 0.52, 1.35);
+    const s = Math.min(rawS * 0.86, (Hp - 26) / 118);
+    const cx = Wp / 2, baseY = Hp - 12;
     const hip = { x: cx, y: baseY - 46 * s };
     const breath = Math.sin(t * 3.6) * 2.2 * s;
     const sway = Math.sin(t * 2.8) * 3.2 * s;
@@ -301,125 +323,103 @@ const MenuUI = {
     };
   },
 
-  render() {
-    this._previews = [];
-    this.ensureStyle();
-    const prevScroll = menuBody.scrollTop;
-    const cardScrolls = Array.from(document.querySelectorAll('.mui-scroll-body')).map(el => el.scrollTop);
-    const isTower = typeof TowerMode !== 'undefined' && TowerMode.active;
-    if (isTower && !TowerMode.floorEnemies.length) TowerMode.prepareFloor(TowerMode.currentFloor);
-    const cardCount = isTower ? (1 + TowerMode.floorEnemies.length) : matchConfig.count;
-    const savedMap = typeof getSavedPresets === 'function' ? getSavedPresets() : {};
+  bindDrawer() {
+    const btn = $('btnMenuDrawer');
+    const drw = $('menuDrawer');
+    if (this._drawerBound || !btn || !drw) return;
+    this._drawerBound = true;
 
-    fighterCards.innerHTML = '';
+    const placeDrawer = () => {
+      const r = btn.getBoundingClientRect();
+      drw.style.top = (r.bottom + 6) + 'px';
+      drw.style.left = Math.max(8, Math.min(r.left, window.innerWidth - drw.offsetWidth - 8)) + 'px';
+    };
 
-    // 1. Thanh Chế độ gọn gàng
-    const modeBar = document.createElement('div');
-    modeBar.className = 'mui-modebar';
-    if ($('startOverlay')) {
-      const bHome = document.createElement('button');
-      bHome.textContent = '🏠 Trang Đầu';
-      bHome.onclick = () => {
+    btn.onclick = e => {
+      e.stopPropagation();
+      drw.classList.toggle('hidden');
+      if (!drw.classList.contains('hidden')) placeDrawer();
+    };
+    drw.addEventListener('pointerdown', e => e.stopPropagation());
+    document.addEventListener('pointerdown', e => {
+      if (!drw.classList.contains('hidden') && e.target !== btn && !btn.contains(e.target) && !drw.contains(e.target)) {
+        drw.classList.add('hidden');
+      }
+    });
+
+    if ($('mdBtnHome')) {
+      $('mdBtnHome').onclick = () => {
+        drw.classList.add('hidden');
         menuOverlay.classList.add('hidden');
         if (typeof window.syncStartUI === 'function') window.syncStartUI();
-        $('startOverlay').classList.remove('hidden');
+        if ($('startOverlay')) $('startOverlay').classList.remove('hidden');
       };
-      modeBar.appendChild(bHome);
     }
+    if ($('mdBtnDev')) {
+      $('mdBtnDev').onclick = () => {
+        drw.classList.add('hidden');
+        ModeManager.exit();
+        this.render();
+      };
+    }
+    if ($('mdBtnTower')) {
+      $('mdBtnTower').onclick = () => {
+        drw.classList.add('hidden');
+        ModeManager.enter('tower', { floor: TowerMode.currentFloor });
+        this.render();
+      };
+    }
+    if ($('mdBtnPts')) {
+      $('mdBtnPts').onclick = () => {
+        drw.classList.add('hidden');
+        this.openPointEditor();
+      };
+    }
+    if ($('mdBtnFloorTools')) {
+      $('mdBtnFloorTools').onclick = () => {
+        drw.classList.add('hidden');
+        this.showFloorTools = !this.showFloorTools;
+        this.render();
+      };
+    }
+    if ($('btnMenuRandAll')) {
+      $('btnMenuRandAll').addEventListener('click', () => drw.classList.add('hidden'));
+    }
+    if ($('btnCloseMenu')) {
+      $('btnCloseMenu').addEventListener('click', () => drw.classList.add('hidden'));
+    }
+    if ($('btnStart')) {
+      $('btnStart').addEventListener('click', () => drw.classList.add('hidden'));
+    }
+    if ($('selMap')) {
+      $('selMap').addEventListener('change', () => this.syncHeader(typeof TowerMode !== 'undefined' && TowerMode.active));
+    }
+  },
 
-    const bDev = document.createElement('button');
-    bDev.id = 'mBtnDev';
-    bDev.className = 'mui-mode-btn' + (!isTower ? ' on' : '');
-    bDev.textContent = '🛠️ Xưởng Tướng';
-    bDev.onclick = () => { ModeManager.exit(); this.render(); };
+  syncHeader(isTower) {
+    this.bindDrawer();
+    const tag = $('menuModeTag');
+    if (tag) {
+      tag.textContent = isTower ? `· Leo Tháp (${TowerMode.currentFloor}/100)` : '· Xưởng Tướng';
+      tag.classList.toggle('tower', isTower);
+    }
+    if ($('mdBtnDev')) $('mdBtnDev').classList.toggle('on', !isTower);
+    if ($('mdBtnTower')) $('mdBtnTower').classList.toggle('on', isTower);
+    if ($('lblSelCount')) $('lblSelCount').style.display = isTower ? 'none' : '';
+    if ($('mdDevTools')) $('mdDevTools').style.display = isTower ? 'none' : '';
+    if ($('lblBossToggle')) $('lblBossToggle').style.display = !isTower && matchConfig.mapId === 'bossArena' ? '' : 'none';
+    if ($('mdBtnFloorTools')) $('mdBtnFloorTools').classList.toggle('active', this.showFloorTools);
 
-    const bTower = document.createElement('button');
-    bTower.id = 'mBtnTower';
-    bTower.className = 'mui-mode-btn tower' + (isTower ? ' on' : '');
-    bTower.textContent = '🗼 Leo Tháp 100 Tầng';
-    bTower.onclick = () => { ModeManager.enter('tower', { floor: this.editFloorNum }); this.render(); };
-    modeBar.append(bDev, bTower);
+    const qa = $('menuQuickActions');
+    if (!qa) return;
+    qa.innerHTML = '';
 
-    let floorToolBar = null;
-    if (!isTower) {
-      const bPts = document.createElement('button');
-      bPts.textContent = '⚙️ Chỉnh Điểm';
-      bPts.onclick = () => this.openPointEditor();
-
-      const bFloorToggle = document.createElement('button');
-      bFloorToggle.className = this.showFloorTools ? 'active' : '';
-      bFloorToggle.textContent = `🔧 Sửa Tháp (T${this.editFloorNum})`;
-      bFloorToggle.onclick = () => { this.showFloorTools = !this.showFloorTools; this.render(); };
-      modeBar.append(bPts, bFloorToggle);
-
-      if (this.showFloorTools) {
-        floorToolBar = document.createElement('div');
-        floorToolBar.className = 'mui-floortools';
-        const fSel = document.createElement('select');
-        fSel.innerHTML = Array.from({ length: 100 }, (_, i) => `<option value="${i + 1}" ${this.editFloorNum === i + 1 ? 'selected' : ''}>Tầng ${i + 1}${TowerMode.customFloors[i + 1] ? ' ★' : ''}</option>`).join('');
-        const curCustom = TowerMode.customFloors[this.editFloorNum];
-        const budgetInp = document.createElement('input');
-        budgetInp.type = 'number'; budgetInp.min = 0;
-        budgetInp.value = curCustom && curCustom.budget !== undefined ? curCustom.budget : TowerMode.getFloorBudget(this.editFloorNum);
-        budgetInp.style.cssText = 'width:82px;background:#090d16;color:#fde047;border:1px solid rgba(253,224,71,.4);border-radius:6px;padding:4px 6px;font-weight:800;text-align:right;';
-
-        const loadFloorData = floor => {
-          this.editFloorNum = floor;
-          TowerMode.currentFloor = floor;
-          TowerMode.prepareFloor(floor);
-          matchConfig.count = 1 + TowerMode.floorEnemies.length;
-          if ($('selCount')) $('selCount').value = String(matchConfig.count);
-          for (let i = 0; i < TowerMode.floorEnemies.length; i++) {
-            fighterConfigs[i + 1] = JSON.parse(JSON.stringify(TowerMode.floorEnemies[i]));
-          }
-          saveLastConfigs(); this.render();
-        };
-        fSel.onchange = () => loadFloorData(Number(fSel.value));
-
-        const enemyCountSel = document.createElement('select');
-        for (let n = 1; n <= 3; n++) {
-          const opt = document.createElement('option');
-          opt.value = String(n); opt.textContent = `${n} Địch`;
-          enemyCountSel.appendChild(opt);
-        }
-        enemyCountSel.value = String(clamp(matchConfig.count - 1, 1, 3));
-        enemyCountSel.onchange = () => {
-          matchConfig.count = 1 + Number(enemyCountSel.value);
-          if ($('selCount')) $('selCount').value = String(matchConfig.count);
-          saveLastConfigs(); this.render();
-        };
-
-        const lblLim = document.createElement('label');
-        lblLim.className = 'ctrl'; lblLim.textContent = 'Giới hạn Đ: '; lblLim.appendChild(budgetInp);
-
-        const bLoadF = document.createElement('button'); bLoadF.textContent = '📥 Nạp';
-        bLoadF.onclick = () => loadFloorData(this.editFloorNum);
-        const bSaveF = document.createElement('button'); bSaveF.textContent = '💾 Lưu Tầng';
-        bSaveF.onclick = () => {
-          const ens = fighterConfigs.slice(1, matchConfig.count);
-          const lim = Math.max(0, Number(budgetInp.value) || 0);
-          TowerMode.setCustomFloor(this.editFloorNum, ens, lim);
-          TowerMode.currentFloor = this.editFloorNum;
-          TowerMode.save();
-          alert(`Đã lưu Tầng ${this.editFloorNum}!\n• Giới hạn: ${lim}đ · Địch: ${ens.length}`);
-          this.render();
-        };
-        const bResetF = document.createElement('button'); bResetF.textContent = '🗑️ Reset';
-        bResetF.onclick = () => {
-          if (!confirm(`Xóa cấu hình tự tạo Tầng ${this.editFloorNum}?`)) return;
-          TowerMode.clearCustomFloor(this.editFloorNum);
-          loadFloorData(this.editFloorNum);
-        };
-        const bExpF = document.createElement('button'); bExpF.textContent = '⭳ Xuất File';
-        bExpF.onclick = () => TowerMode.exportTowerFile();
-        floorToolBar.append(fSel, enemyCountSel, lblLim, bLoadF, bSaveF, bResetF, bExpF);
-      }
-    } else {
+    if (isTower) {
       const fSel = document.createElement('select');
       for (let i = 1; i <= TowerMode.maxUnlocked; i++) {
         const o = document.createElement('option');
         o.value = String(i);
-        o.textContent = `Tầng ${i}/100${TowerMode.customFloors[i] ? ' ★' : ''}`;
+        o.textContent = `T${i}/100${TowerMode.customFloors[i] ? ' ★' : ''}`;
         if (i === TowerMode.currentFloor) o.selected = true;
         fSel.appendChild(o);
       }
@@ -428,63 +428,136 @@ const MenuUI = {
         this.editFloorNum = Number(fSel.value);
         this.render();
       };
-      const bZero = document.createElement('button'); bZero.textContent = '↺ Về 0đ';
+      const bZero = document.createElement('button');
+      bZero.textContent = '↺ 0đ';
+      bZero.title = 'Đặt lại nhân vật về 0đ';
       bZero.onclick = () => {
         const nm = fighterConfigs[0].name, ci = fighterConfigs[0].colorIdx;
         fighterConfigs[0] = TowerMode.zeroCfg(nm);
         fighterConfigs[0].colorIdx = ci;
         saveLastConfigs(); this.render();
       };
-      modeBar.append(fSel, bZero);
+      qa.append(fSel, bZero);
+    } else {
+      const qMap = document.createElement('select');
+      if ($('selMap')) qMap.innerHTML = $('selMap').innerHTML;
+      qMap.value = matchConfig.mapId;
+      qMap.title = 'Đổi nhanh bản đồ';
+      qMap.onchange = () => {
+        matchConfig.mapId = qMap.value;
+        if ($('selMap')) $('selMap').value = qMap.value;
+        saveLastConfigs();
+        this.syncHeader(false);
+      };
+      let bBoss = null;
+      if (matchConfig.mapId === 'bossArena') {
+        bBoss = document.createElement('button');
+        const on = matchConfig.spawnBoss !== false;
+        bBoss.className = on ? 'active' : '';
+        bBoss.textContent = on ? '🥚 Boss: BẬT' : '🥚 Boss: TẮT';
+        bBoss.onclick = () => {
+          matchConfig.spawnBoss = !on;
+          if ($('chkBoss')) $('chkBoss').checked = matchConfig.spawnBoss;
+          saveLastConfigs();
+          this.syncHeader(false);
+        };
+      }
+      const qRand = document.createElement('button');
+      qRand.className = 'random-btn';
+      qRand.textContent = '🎲';
+      qRand.title = 'Random tất cả';
+      qRand.onclick = () => { randAll(); saveLastConfigs(); this.render(); };
+      if (bBoss) qa.append(qMap, bBoss, qRand);
+      else qa.append(qMap, qRand);
     }
+  },
 
-    // 2. Thanh nhóm kỹ năng (click vào nhóm sẽ tự mở tab Kỹ Năng nếu chưa có thẻ nào ở tab Kỹ Năng)
-    this._catDrag.on = false;
-    this._catDrag.bar = null;
-    const catWrap = document.createElement('div');
-    catWrap.className = 'mui-catwrap';
-    const arrL = document.createElement('button'); arrL.className = 'mui-catarr'; arrL.textContent = '◀';
-    const arrR = document.createElement('button'); arrR.className = 'mui-catarr'; arrR.textContent = '▶';
-    const catBar = document.createElement('div');
-    catBar.className = 'mui-catbar';
+  render() {
+    this._previews = [];
+    this.ensureStyle();
+    const prevScroll = menuBody.scrollTop;
+    const cardScrolls = Array.from(document.querySelectorAll('.mui-scroll-body')).map(el => el.scrollTop);
+    const chipScrolls = Array.from(document.querySelectorAll('.mui-chips-box')).map(el => ({
+      cardIndex: Array.from(el.closest('.mui-layout').children).indexOf(el.closest('.mui-card')),
+      scrollTop: el.scrollTop,
+    }));
+    const isTower = typeof TowerMode !== 'undefined' && TowerMode.active;
+    if (isTower && !TowerMode.floorEnemies.length) TowerMode.prepareFloor(TowerMode.currentFloor);
+    const cardCount = isTower ? (1 + TowerMode.floorEnemies.length) : matchConfig.count;
+    const savedMap = typeof getSavedPresets === 'function' ? getSavedPresets() : {};
+    this.syncHeader(isTower);
 
-    catBar.addEventListener('pointerdown', e => {
-      const st = this._catDrag; st.moved = false;
-      if (e.pointerType === 'touch' || e.button !== 0) return;
-      st.on = true; st.bar = catBar; st.startX = e.clientX; st.startScroll = catBar.scrollLeft;
-    });
-    catBar.addEventListener('wheel', e => {
-      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); catBar.scrollLeft += e.deltaY; this._catScroll = catBar.scrollLeft; }
-    }, { passive: false });
-    catBar.addEventListener('scroll', () => { this._catScroll = catBar.scrollLeft; });
-    arrL.onclick = () => catBar.scrollBy({ left: -180, behavior: 'smooth' });
-    arrR.onclick = () => catBar.scrollBy({ left: 180, behavior: 'smooth' });
+    fighterCards.innerHTML = '';
 
-    SKILL_GROUPS.forEach(g => {
-      const b = document.createElement('button');
-      b.className = 'mui-cat' + (this.activeGroup === g.id ? ' on' : '');
-      b.textContent = `${g.icon} ${g.name}`;
-      b.onclick = e => {
-        if (this._catDrag.moved && e.detail !== 0) { this._catDrag.moved = false; return; }
-        this._catScroll = catBar.scrollLeft;
-        this.activeGroup = g.id;
-        const limit = isTower ? 1 : cardCount;
-        if (!this.cardTabs.slice(0, limit).some(t => t === 'skills')) {
-          for (let ci = 0; ci < limit; ci++) this.cardTabs[ci] = 'skills';
+    let floorToolBar = null;
+    if (!isTower && this.showFloorTools) {
+      floorToolBar = document.createElement('div');
+      floorToolBar.className = 'mui-floortools';
+      const fSel = document.createElement('select');
+      fSel.innerHTML = Array.from({ length: 100 }, (_, i) => `<option value="${i + 1}" ${this.editFloorNum === i + 1 ? 'selected' : ''}>Tầng ${i + 1}${TowerMode.customFloors[i + 1] ? ' ★' : ''}</option>`).join('');
+      const curCustom = TowerMode.customFloors[this.editFloorNum];
+      const budgetInp = document.createElement('input');
+      budgetInp.type = 'number'; budgetInp.min = 0;
+      budgetInp.value = curCustom && curCustom.budget !== undefined ? curCustom.budget : TowerMode.getFloorBudget(this.editFloorNum);
+      budgetInp.style.cssText = 'width:82px;background:#090d16;color:#fde047;border:1px solid rgba(253,224,71,.4);border-radius:6px;padding:4px 6px;font-weight:800;text-align:right;';
+
+      const loadFloorData = floor => {
+        this.editFloorNum = floor;
+        TowerMode.prepareFloor(floor);
+        matchConfig.count = 1 + TowerMode.floorEnemies.length;
+        if ($('selCount')) $('selCount').value = String(matchConfig.count);
+        for (let i = 0; i < TowerMode.floorEnemies.length; i++) {
+          fighterConfigs[i + 1] = JSON.parse(JSON.stringify(TowerMode.floorEnemies[i]));
         }
+        saveLastConfigs(); this.render();
+      };
+      fSel.onchange = () => loadFloorData(Number(fSel.value));
+
+      const enemyCountSel = document.createElement('select');
+      for (let n = 1; n <= 3; n++) {
+        const opt = document.createElement('option');
+        opt.value = String(n); opt.textContent = `${n} Địch`;
+        enemyCountSel.appendChild(opt);
+      }
+      enemyCountSel.value = String(clamp(matchConfig.count - 1, 1, 3));
+      enemyCountSel.onchange = () => {
+        matchConfig.count = 1 + Number(enemyCountSel.value);
+        if ($('selCount')) $('selCount').value = String(matchConfig.count);
+        saveLastConfigs(); this.render();
+      };
+
+      const lblLim = document.createElement('label');
+      lblLim.className = 'ctrl'; lblLim.textContent = 'Giới hạn Đ: '; lblLim.appendChild(budgetInp);
+
+      const bLoadF = document.createElement('button'); bLoadF.textContent = '📥 Nạp';
+      bLoadF.onclick = () => loadFloorData(this.editFloorNum);
+      const bSaveF = document.createElement('button'); bSaveF.textContent = '💾 Lưu Tầng';
+      bSaveF.onclick = () => {
+        const ens = fighterConfigs.slice(1, matchConfig.count);
+        const lim = Math.max(0, Number(budgetInp.value) || 0);
+        TowerMode.setCustomFloor(this.editFloorNum, ens, lim);
+        TowerMode.currentFloor = this.editFloorNum;
+        TowerMode.save();
+        alert(`Đã lưu Tầng ${this.editFloorNum}!\n• Giới hạn: ${lim}đ · Địch: ${ens.length}`);
         this.render();
       };
-      catBar.appendChild(b);
-    });
-    catWrap.append(arrL, catBar, arrR);
+      const bResetF = document.createElement('button'); bResetF.textContent = '🗑️ Reset';
+      bResetF.onclick = () => {
+        if (!confirm(`Xóa cấu hình tự tạo Tầng ${this.editFloorNum}?`)) return;
+        TowerMode.clearCustomFloor(this.editFloorNum);
+        loadFloorData(this.editFloorNum);
+      };
+      const bExpF = document.createElement('button'); bExpF.textContent = '⭳ Xuất File';
+      bExpF.onclick = () => TowerMode.exportTowerFile();
+      floorToolBar.append(fSel, enemyCountSel, lblLim, bLoadF, bSaveF, bResetF, bExpF);
+    }
 
-    const topSticky = document.createElement('div');
-    topSticky.className = 'mui-top-sticky';
-    topSticky.append(modeBar);
-    if (floorToolBar) topSticky.append(floorToolBar);
-    topSticky.append(catWrap);
-    fighterCards.appendChild(topSticky);
-    catBar.scrollLeft = this._catScroll || 0;
+    if (floorToolBar) {
+      const topSticky = document.createElement('div');
+      topSticky.className = 'mui-top-sticky';
+      topSticky.appendChild(floorToolBar);
+      fighterCards.appendChild(topSticky);
+    }
 
     // 3. Lưới các thẻ nhân vật
     const grid = document.createElement('div');
@@ -530,7 +603,7 @@ const MenuUI = {
       ptsEl.textContent = isTower ? `${score} / ${TowerMode.floorBudget}đ` : `${score}đ`;
 
       const pvCanvas = document.createElement('canvas');
-      pvCanvas.width = 112; pvCanvas.height = 120;
+      pvCanvas.width = 180; pvCanvas.height = 136;
 
       const updScore = () => {
         const [l, b, f, sc] = powerBadge(cfg);
@@ -662,10 +735,14 @@ const MenuUI = {
         const tb = document.createElement('button');
         tb.className = 'mui-tab' + (curTab === tid ? ' on' : '');
         tb.textContent = tlbl;
-        tb.onclick = () => { this.cardTabs[i] = tid; this.render(); };
+        tb.onclick = () => { this._justSwitchedTab = i; this.cardTabs[i] = tid; this.render(); };
         tabBar.appendChild(tb);
       });
       body.appendChild(tabBar);
+
+      const pane = document.createElement('div');
+      pane.className = 'mui-tab-pane' + (this._justSwitchedTab === i ? ' anim' : '');
+      body.appendChild(pane);
 
       const isPlant = cfg.skills.includes('plantMan');
 
@@ -715,7 +792,7 @@ const MenuUI = {
         });
         sArm.onchange = () => { if (sArm.value !== 'mixed') { applyArmorSet(cfg, sArm.value); saveLastConfigs(); this.render(); } };
 
-        body.append(sSt, sPers, pDesc, sWep, sArm);
+        pane.append(sSt, sPers, pDesc, sWep, sArm);
 
         const armDet = document.createElement('details');
         armDet.className = 'adv';
@@ -734,9 +811,46 @@ const MenuUI = {
           armGrid.append(l, sp);
         });
         armDet.appendChild(armGrid);
-        body.appendChild(armDet);
+        pane.appendChild(armDet);
       } else if (curTab === 'skills') {
-        const gInfo = SKILL_GROUPS.find(g => g.id === this.activeGroup) || SKILL_GROUPS[0];
+        const curGroup = this.cardGroups[i] || 'basic';
+        const gInfo = SKILL_GROUPS.find(g => g.id === curGroup) || SKILL_GROUPS[0];
+        const catWrap = document.createElement('div');
+        catWrap.className = 'mui-catwrap in-card';
+        const arrL = document.createElement('button'); arrL.className = 'mui-catarr'; arrL.textContent = '◀';
+        const arrR = document.createElement('button'); arrR.className = 'mui-catarr'; arrR.textContent = '▶';
+        const catBar = document.createElement('div');
+        catBar.className = 'mui-catbar';
+        catBar.dataset.card = String(i);
+
+        catBar.addEventListener('pointerdown', e => {
+          const st = this._catDrag; st.moved = false;
+          if (e.pointerType === 'touch' || e.button !== 0) return;
+          st.on = true; st.bar = catBar; st.cardIdx = i; st.startX = e.clientX; st.startScroll = catBar.scrollLeft;
+        });
+        catBar.addEventListener('wheel', e => {
+          if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            e.preventDefault(); catBar.scrollLeft += e.deltaY; this._cardCatScrolls[i] = catBar.scrollLeft;
+          }
+        }, { passive: false });
+        catBar.addEventListener('scroll', () => { this._cardCatScrolls[i] = catBar.scrollLeft; });
+        arrL.onclick = () => catBar.scrollBy({ left: -160, behavior: 'smooth' });
+        arrR.onclick = () => catBar.scrollBy({ left: 160, behavior: 'smooth' });
+
+        SKILL_GROUPS.forEach(g => {
+          const b = document.createElement('button');
+          b.className = 'mui-cat' + (curGroup === g.id ? ' on' : '');
+          b.textContent = `${g.icon} ${g.name}`;
+          b.onclick = e => {
+            if (this._catDrag.moved && e.detail !== 0) { this._catDrag.moved = false; return; }
+            this._cardCatScrolls[i] = catBar.scrollLeft;
+            this.cardGroups[i] = g.id;
+            this.render();
+          };
+          catBar.appendChild(b);
+        });
+        catWrap.append(arrL, catBar, arrR);
+
         const skTools = document.createElement('div');
         skTools.style.cssText = 'display:flex;gap:4px;align-items:center;';
         const searchInp = document.createElement('input');
@@ -746,7 +860,6 @@ const MenuUI = {
         clrBtn.className = 'mini-btn'; clrBtn.textContent = 'Bỏ hết';
         clrBtn.onclick = () => { cfg.skills = []; saveLastConfigs(); this.render(); };
         skTools.append(searchInp, clrBtn);
-        body.appendChild(skTools);
 
         const chipWrap = document.createElement('div');
         chipWrap.className = 'mui-chips-box';
@@ -759,7 +872,7 @@ const MenuUI = {
           const hasGodSlayer = cfg.skills.includes('godSlayer');
           const hasGodOrApostle = typeof GOD_SKILLS !== 'undefined' && (cfg.skills.includes('apostle') || cfg.skills.some(id => GOD_SKILLS.includes(id)));
 
-          SKILLS.filter(s => q ? (s.name.toLowerCase().includes(q) || s.id.toLowerCase().includes(q)) : getSkillGroup(s) === this.activeGroup).forEach(s => {
+          SKILLS.filter(s => q ? (s.name.toLowerCase().includes(q) || s.id.toLowerCase().includes(q)) : getSkillGroup(s) === curGroup).forEach(s => {
             const on = cfg.skills.includes(s.id);
             const slayerLocked = !on && typeof GOD_SKILLS !== 'undefined' && (
               (s.id === 'godSlayer' && hasGodOrApostle) ||
@@ -796,8 +909,8 @@ const MenuUI = {
 
         const hint = document.createElement('div');
         hint.style.cssText = 'font-size:10.5px;color:#7dd3fc;';
-        hint.textContent = `${gInfo.icon} Đang xem nhóm "${gInfo.name}" (chọn nhóm ở thanh trên)`;
-        body.append(hint, chipWrap);
+        hint.textContent = `${gInfo.icon} Nhóm "${gInfo.name}"`;
+        pane.append(catWrap, skTools, hint, chipWrap);
       } else {
         const mkRow = d => {
           const row = document.createElement('div'); row.className = 'stat-row';
@@ -816,7 +929,7 @@ const MenuUI = {
           return row;
         };
 
-        STAT_DEFS.filter(d => d.basic).forEach(d => body.appendChild(mkRow(d)));
+        STAT_DEFS.filter(d => d.basic).forEach(d => pane.appendChild(mkRow(d)));
         const advStats = STAT_DEFS.filter(d => !d.basic);
         const adv = document.createElement('details');
         adv.className = 'adv'; adv.open = true;
@@ -824,7 +937,7 @@ const MenuUI = {
         const ab = document.createElement('div'); ab.className = 'adv-body';
         advStats.forEach(d => ab.appendChild(mkRow(d)));
         adv.appendChild(ab);
-        body.appendChild(adv);
+        pane.appendChild(adv);
       }
 
       card.appendChild(body);
@@ -835,9 +948,19 @@ const MenuUI = {
     if (btnStart) {
       btnStart.textContent = isTower ? `🗼 VÀO TẦNG ${TowerMode.currentFloor}!` : '▶ VÀO TRẬN!';
     }
+    this._justSwitchedTab = -1;
     menuBody.scrollTop = prevScroll;
     document.querySelectorAll('.mui-scroll-body').forEach((el, idx) => {
       if (cardScrolls[idx]) el.scrollTop = cardScrolls[idx];
+    });
+    document.querySelectorAll('.mui-chips-box').forEach(el => {
+      const cardIndex = Array.from(el.closest('.mui-layout').children).indexOf(el.closest('.mui-card'));
+      const saved = chipScrolls.find(item => item.cardIndex === cardIndex);
+      if (saved) el.scrollTop = saved.scrollTop;
+    });
+    document.querySelectorAll('.mui-catbar').forEach(el => {
+      const ci = Number(el.dataset.card);
+      if (this._cardCatScrolls[ci]) el.scrollLeft = this._cardCatScrolls[ci];
     });
     this.startPreviewLoop();
   },

@@ -88,7 +88,13 @@
         sm.bob += dt * 4;
         sm.hurtFlash = Math.max(0, sm.hurtFlash - dt * 4);
         sm.displayHp += (sm.hp - sm.displayHp) * 0.14;
-        if (sm.dead || !sm.owner || sm.owner.dead) { snowmen.splice(i, 1); continue; }
+        if (sm.dead || !sm.owner || sm.owner.dead) {
+          const needWin = !sm.dead;
+          sm.dead = true;
+          snowmen.splice(i, 1);
+          if (needWin) checkWinner();
+          continue;
+        }
         if (koTimer > 0 || winnerText !== '') continue;
         if (!isGravityRoom) sm.y = hasSolidFloorAt(sm.x) ? FLOOR - 30 : sm.y + 8;
         if (isVoidMap && sm.y > H + 60) { sm.dead = true; snowmen.splice(i, 1); continue; }

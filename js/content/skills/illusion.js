@@ -21,6 +21,7 @@
       if ((fighter.pluginData._illusionTimer || 0) <= 0 || fighter.dead || fighter.stun > 0 || fighter.absoluteStunTimer > 0) return false;
       if (fighter.godActive || fighter.trueGodActive || fighter.bloodGodActive || fighter.demonKingActive) return false;
 
+      fighter.phase += dt * 9.5 * Math.min(3.5, fighter.stat('speed'));
       fighter.cooldown = Math.max(0, fighter.cooldown - dt);
       if (fighter.stateTimer > 0) {
         fighter.stateTimer -= dt;
@@ -30,8 +31,7 @@
       const opp = fighter.pickTarget(all);
       fighter.facing = opp ? (opp.hip.x >= fighter.hip.x ? -1 : 1) : (Math.sin(simTime * 5) >= 0 ? 1 : -1);
       fighter.state = 'RUN';
-      fighter.commitMode = 'HOLD';
-      addV(fighter.hip, fighter.facing * 0.55 * Math.min(2.5, fighter.stat('speed')), 0);
+      fighter.commitMode = 'RUSH';
       if (fighter.cooldown <= 0) {
         fighter.startAttack(fighter.pickStyleAttack());
       }

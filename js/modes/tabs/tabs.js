@@ -329,8 +329,9 @@ const TabsMode = {
     if (!this.active) return false;
     if (this.phase === 'ended') return true;
     this.phase = 'ended';
-    const bAlive = fighters.some(f => !f.dead && f.pluginData._tabsTeam === 'blue');
-    const rAlive = fighters.some(f => !f.dead && f.pluginData._tabsTeam === 'red');
+    const getFighterTeam = f => (f.pluginData && (f.pluginData._tabsTeam || (f.pluginData._dollOwner && f.pluginData._dollOwner.pluginData && f.pluginData._dollOwner.pluginData._tabsTeam))) || null;
+    const bAlive = fighters.some(f => !f.dead && getFighterTeam(f) === 'blue');
+    const rAlive = fighters.some(f => !f.dead && getFighterTeam(f) === 'red');
     if (bAlive && !rAlive) { winnerText = '🔵 PHE XANH THẮNG!'; winnerColor = '#38bdf8'; }
     else if (rAlive && !bAlive) { winnerText = '🔴 PHE ĐỎ THẮNG!'; winnerColor = '#fb7185'; }
     else { winnerText = 'HÒA!'; winnerColor = '#e2e8f0'; }
@@ -504,8 +505,9 @@ const TabsMode = {
       return;
     }
 
-    const blues = fighters.filter(f => f.pluginData && f.pluginData._tabsTeam === 'blue');
-    const reds = fighters.filter(f => f.pluginData && f.pluginData._tabsTeam === 'red');
+    const getFighterTeam = f => (f.pluginData && (f.pluginData._tabsTeam || (f.pluginData._dollOwner && f.pluginData._dollOwner.pluginData && f.pluginData._dollOwner.pluginData._tabsTeam))) || null;
+    const blues = fighters.filter(f => getFighterTeam(f) === 'blue');
+    const reds = fighters.filter(f => getFighterTeam(f) === 'red');
     const bHp = blues.reduce((a, f) => a + (f.dead ? 0 : Math.max(0, f.hp)), 0);
     const bMax = Math.max(1, blues.reduce((a, f) => a + f.totalMaxHp(), 0));
     const rHp = reds.reduce((a, f) => a + (f.dead ? 0 : Math.max(0, f.hp)), 0);

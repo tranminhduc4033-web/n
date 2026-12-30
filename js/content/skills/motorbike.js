@@ -33,7 +33,7 @@
           fighter.useSkillCost('motorbike');
           const dir = fighter.hip.x < W / 2 ? 1 : -1;
           d._moto = {
-            x: fighter.hip.x, y: FLOOR - 24, dir,
+            x: fighter.hip.x, y: FLOOR - 34, dir,
             passesLeft: Math.random() < 0.5 ? 2 : 3,
             angle: 0, wheelieCd: 0.55, wheelieTimer: 0, hitCd: {},
           };
@@ -49,7 +49,7 @@
       fighter.facing = m.dir;
       fighter.state = 'RUN';
       m.x += m.dir * 14.2;
-      m.y = FLOOR - 24;
+      m.y = FLOOR - 34;
       if (Math.random() < 0.65) spawnParts(m.x - m.dir * 34, m.y + 12, '#cbd5e1', 1, 2.5, 12, 3.2);
 
       // Bốc đầu & kiểm tra 30% cắm đầu nổ
@@ -116,11 +116,11 @@
       if (!m || fighter.dead) return false;
       const s = fighter.scale, f = m.dir;
       for (const n of fighter.nodes) { n.ox = n.x; n.oy = n.y; }
-      pullW(fighter.hip, m.x - f * 6 * s, m.y - 20 * s, 0.55, 0.35);
-      pullRel(fighter.chest, fighter.hip, m.x + f * 8 * s, m.y - 50 * s, 0.38, 0.3, 0.4);
+      pullW(fighter.hip, m.x - f * 8 * s, m.y - 26 * s, 0.55, 0.35);
+      pullRel(fighter.chest, fighter.hip, m.x + f * 8 * s, m.y - 58 * s, 0.38, 0.3, 0.4);
       pullRel(fighter.head, fighter.chest, fighter.chest.x + f * 4 * s, fighter.chest.y - 20 * s, 0.36, 0.3, 0.35);
-      pullRel(fighter.lHand, fighter.chest, m.x + f * 22 * s, m.y - 34 * s, 0.35, 0.25, 0.2);
-      pullRel(fighter.rHand, fighter.chest, m.x + f * 30 * s, m.y - 38 * s, 0.35, 0.25, 0.2);
+      pullRel(fighter.lHand, fighter.chest, m.x + f * 22 * s, m.y - 44 * s, 0.35, 0.25, 0.2);
+      pullRel(fighter.rHand, fighter.chest, m.x + f * 30 * s, m.y - 4 * s, 0.35, 0.25, 0.2);
       pullRel(fighter.lFoot, fighter.hip, m.x - f * 8 * s, m.y - 2 * s, 0.32, 0.25, 0.2);
       pullRel(fighter.rFoot, fighter.hip, m.x + f * 8 * s, m.y - 2 * s, 0.32, 0.25, 0.2);
       return true;
@@ -130,6 +130,7 @@
       if (!m || f.dead) return;
       ctx.save();
       ctx.translate(m.x, m.y);
+      ctx.scale(1.45, 1.45);
       if (m.dir === -1) ctx.scale(-1, 1);
       ctx.rotate(m.angle);
 

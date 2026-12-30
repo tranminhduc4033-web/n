@@ -18,7 +18,7 @@ const SKILL_GROUPS = [
 
 const SKILL_GROUP_MAP = {
   // 1. Cơ Bản
-  wallAmbush: 'basic', grab: 'basic', stealWeapon: 'basic', stealArmor: 'basic',
+  grab: 'basic', stealWeapon: 'basic', stealArmor: 'basic',
   net: 'basic', bite: 'basic', giantLimb: 'basic',
   // 2. Thể Thuật
   wallBreaker: 'martial', suplex: 'martial', headbutt: 'martial', launchUpper: 'martial',
@@ -118,7 +118,7 @@ function getArmorPiecePoints(id) {
 }
 
 const DEFAULT_SKILL_PTS = {
-  tripGrass: -10, moonwalk: 5, wallAmbush: 13, grab: 15, launchUpper: 16,
+  tripGrass: -10, moonwalk: 5, grab: 15, launchUpper: 16,
   swingThrow: 16, shoelace: 16, suplex: 17, spit: 19, slap: 25, headbutt: 26,
   groundPound: 30, banana: 32, hook: 34, sleep: 35, cry: 36, taunt: 37,
   fireball: 37, net: 45, bite: 45, meteor: 45, swap: 45, obese: 50,

@@ -31,7 +31,7 @@
     onIncomingDamage(atk, def, ctx) {
       if (ctx.phase !== 'scale' || !def || ctx.isDot) return false;
       const cnt = countKnight(def);
-      if (cnt > 0 && ctx.forceCrit) {
+      if (cnt > 0 && (ctx.crit || ctx.forceCrit)) {
         // Giảm sát thương chí mạng (10% mỗi mảnh, Full 6 mảnh = giảm 60% phần crit)
         ctx.dmg *= Math.max(0.40, 1 - cnt * 0.10);
       }

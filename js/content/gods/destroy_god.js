@@ -6,6 +6,7 @@
 // ================================================================
 (() => {
   const worldSlashes = [];
+  const destroyBlasts = [];
 
   function removeOnePart(victim, atk) {
     if (!victim || victim.dead || !victim.parts) return;
@@ -126,6 +127,7 @@
     },
     onStartMatch() {
       worldSlashes.length = 0;
+      destroyBlasts.length = 0;
     },
     onInitFighter(fighter) {
       fighter.pluginData._dgWaiting = false;
@@ -212,6 +214,7 @@
     onFocusCamDone(done) {
       if (done.type !== 'destroyBlast' || !done.fighter || done.fighter.dead) return;
       const f = done.fighter;
+      destroyBlasts.push({ x: W / 2, y: H * 0.54, life: 1.15, maxLife: 1.15 });
       projectiles.length = 0;
       nets.length = 0;
       spiderWebs.length = 0;
@@ -242,7 +245,7 @@
       }
     },
     onIncomingDamage(atk, def, ctx) {
-      if (ctx.phase !== 'pre' || !def || !def.pluginData || !def.pluginData._dgActive || ctx.isDot) return false;
+      if (ctx.phase !== 'pre' || !def || !def.pluginData || !def.pluginData._dgActive || ctx.isDot || ctx.pierceAll) return false;
       const orbs = def.pluginData._dgOrbs;
       const idx = orbs ? orbs.findIndex(t => t <= 0) : -1;
       if (idx >= 0) {
@@ -261,6 +264,10 @@
         worldSlashes[i].life -= dt;
         if (worldSlashes[i].life <= 0) worldSlashes.splice(i, 1);
       }
+      for (let i = destroyBlasts.length - 1; i >= 0; i--) {
+        destroyBlasts[i].life -= dt;
+        if (destroyBlasts[i].life <= 0) destroyBlasts.splice(i, 1);
+      }
     },
     onDrawBackground(ctx) {
       const hasDG = fighters.some(f => f.pluginData && f.pluginData._dgActive && !f.dead);
@@ -278,16 +285,56 @@
         const a = clamp(ws.life / ws.maxLife, 0, 1);
         ctx.save();
         ctx.globalAlpha = a;
-        setGlow(ctx, '#e879f9', 30);
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 22 * a;
+        setGlow(ctx, '#e879f9', 34);
+        ctx.strokeStyle = '#a855f7';
+        ctx.lineWidth = 54 * a;
         ctx.beginPath();
         ctx.moveTo(WALL_L, FLOOR * 0.25);
-        ctx.lineTo(WALL_R, FLOOR * 0.78);
+        for (let k = 1; k <= 12; k++) {
+          const f = k / 12;
+          ctx.lineTo(WALL_L + (WALL_R - WALL_L) * f, FLOOR * (0.25 + 0.53 * f) + (k % 2 ? -1 : 1) * (8 + (k % 4) * 3) * a);
+        }
         ctx.stroke();
-        ctx.strokeStyle = '#a855f7';
-        ctx.lineWidth = 44 * a;
+        ctx.strokeStyle = '#090214';
+        ctx.lineWidth = 22 * a;
         ctx.stroke();
+        ctx.strokeStyle = '#fdf4ff';
+        ctx.lineWidth = 5 * a;
+        ctx.stroke();
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 3 * a;
+        for (let k = 1; k <= 7; k++) {
+          const f = k / 8, sx = WALL_L + (WALL_R - WALL_L) * f, sy = FLOOR * (0.25 + 0.53 * f);
+          ctx.beginPath(); ctx.moveTo(sx, sy);
+          ctx.lineTo(sx + rand(-48, 48), sy + (k % 2 ? -75 : 75) * a); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      for (const blast of destroyBlasts) {
+        const a = clamp(blast.life / blast.maxLife, 0, 1);
+        const p = 1 - a;
+        const radius = 30 + p * Math.max(W, H) * 0.8;
+        ctx.save();
+        ctx.globalAlpha = a;
+        setGlow(ctx, '#e879f9', 48);
+        const g = ctx.createRadialGradient(blast.x, blast.y, radius * 0.08, blast.x, blast.y, radius);
+        g.addColorStop(0, 'rgba(5,1,10,.96)');
+        g.addColorStop(0.42, 'rgba(147,51,234,.86)');
+        g.addColorStop(0.72, 'rgba(244,63,94,.66)');
+        g.addColorStop(1, 'rgba(5,1,10,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(blast.x, blast.y, radius, 0, 6.283); ctx.fill();
+        ctx.strokeStyle = '#fdf4ff'; ctx.lineWidth = 5 * a;
+        ctx.beginPath(); ctx.arc(blast.x, blast.y, radius * 0.72, 0, 6.283); ctx.stroke();
+        ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 4 * a;
+        for (let k = 0; k < 12; k++) {
+          const angle = k * 6.283 / 12 + simTime * 0.35;
+          const inner = radius * 0.24, outer = radius * (0.82 + (k % 3) * 0.08);
+          ctx.beginPath();
+          ctx.moveTo(blast.x + Math.cos(angle) * inner, blast.y + Math.sin(angle) * inner);
+          ctx.lineTo(blast.x + Math.cos(angle) * outer, blast.y + Math.sin(angle) * outer);
+          ctx.stroke();
+        }
         ctx.restore();
       }
     },
@@ -430,9 +477,23 @@
     },
     onDrawCutscene(ctx, fc, t) {
       if (fc.type !== 'destroyBlast') return false;
+      const f = fc.fighter, bx = f.rHand.x, by = f.rHand.y - 38 * f.scale;
+      const r = 18 + t * 54;
       ctx.save();
-      ctx.fillStyle = `rgba(38,6,58,${0.45 + t * 0.35})`;
+      ctx.fillStyle = `rgba(26,4,46,${0.45 + t * 0.35})`;
       ctx.fillRect(-1000, 0, W + 2000, H);
+      setGlow(ctx, '#e879f9', 36);
+      const g = ctx.createRadialGradient(bx, by, r * 0.3, bx, by, r * 1.9);
+      g.addColorStop(0, '#05010a'); g.addColorStop(0.55, '#9333ea'); g.addColorStop(0.8, '#f43f5e'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx, by, r * 1.9, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 3;
+      for (let k = 0; k < 8; k++) {
+        const a = simTime * 4 + k * 6.283 / 8;
+        ctx.beginPath(); ctx.moveTo(bx + Math.cos(a) * r * 2.8, by + Math.sin(a) * r * 2.8);
+        ctx.lineTo(bx + Math.cos(a) * r * 1.35, by + Math.sin(a) * r * 1.35); ctx.stroke();
+      }
+      ctx.fillStyle = '#05010a'; ctx.strokeStyle = '#fdf4ff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(bx, by, r * 0.55, 0, 6.283); ctx.fill(); ctx.stroke();
       ctx.restore();
       return true;
     },

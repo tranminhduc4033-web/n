@@ -50,7 +50,7 @@
           if (spawnDelay <= 0) {
             triggered = true;
             const dir = Math.random() < 0.5 ? 1 : -1;
-            active = { x: dir === 1 ? -100 : W + 100, y: FLOOR - 84, dir, swing: 0, step: 0, hitSet: new Set() };
+            active = { x: dir === 1 ? WALL_L - 100 : WALL_R + 100, y: FLOOR - 84, dir, swing: 0, step: 0, hitSet: new Set() };
             playSFX('horn');
             spawnPopup(W / 2, CEIL + 86, '🪵 TUNG TUNG TUNG SAHUR!!', '#fde047', 26);
           }
@@ -77,7 +77,7 @@
           spawnPopup(f.head.x, f.head.y - 34, `TUNG! NGẤT 5s + GÃY ${PART_LABELS[brokenPart].toUpperCase()}!`, '#fef08a', 15);
         }
       }
-      if (active.x < -180 || active.x > W + 180) active = null;
+      if (active.x < WALL_L - 180 || active.x > WALL_R + 180) active = null;
     },
     onDrawWorld(ctx) {
       if (!active) return;

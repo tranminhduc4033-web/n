@@ -29,8 +29,8 @@
     dmgRed: 0.42,
     spdPen: 0.06,
     atkSpdPen: 0,
-    color: '#cbd5e1',
-    acc: '#f8fafc',
+    color: '#94a3b8',
+    acc: '#ffffff',
     isMinorStunImmune(fighter) {
       return countSilver(fighter) >= 6;
     },

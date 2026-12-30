@@ -45,7 +45,7 @@
       }
     },
     onIncomingDamage(atk, def, ctx) {
-      if (ctx.phase !== 'pre' || !def || !countFrost(def)) return false;
+      if (ctx.phase !== 'scale' || !def || !countFrost(def)) return false;
       if (ctx.sfx === 'flame' || (atk && atk.weaponId === 'flamethrower')) {
         const pk = ctx.forcedPart || guessHitPart(def, ctx.ix, ctx.iy);
         if (def.armor[pk] && def.armor[pk].id === 'frostArmor') {

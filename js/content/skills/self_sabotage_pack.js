@@ -283,7 +283,7 @@
       return false;
     },
     onHit(atk, def, dmg, info) {
-      if (!def || !def.skills || !def.skills.has('brittleBones') || def.dead || info.isDot) return;
+      if (!def || !def.skills || !def.skills.has('brittleBones') || def.dead || def.pixelTimer > 0 || info.isDot) return;
       const pk = info.partKey;
       if (['lArm', 'rArm', 'lLeg', 'rLeg'].includes(pk) && !def.parts[pk].broken && dmg >= def.parts[pk].max * 0.20) {
         def.parts[pk].hp = 0;

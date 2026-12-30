@@ -61,9 +61,9 @@
             if (worn.length) {
               const pk = worn[Math.floor(Math.random() * worn.length)];
               const aid = tgt.armor[pk].id;
+              const anc = tgt.partAnchor(pk);
               tgt.armor[pk].id = 'none';
               tgt.armor[pk].dur = 0;
-              const anc = tgt.partAnchor(pk);
               sucked.push({
                 kind: 'armor', id: aid, x: anc.x, y: anc.y,
                 scale: 1, rot: 0, owner: fighter,
@@ -118,19 +118,27 @@
       }
     },
     onDrawWeapon(ctx, fighter, w, s) {
-      ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 6 * s;
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-5 * s, -2.5 * s, 9 * s, 5 * s);
+      ctx.lineCap = 'butt';
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 5.5 * s;
       ctx.beginPath();
-      ctx.arc(8 * s, 0, 12 * s, Math.PI * 0.5, Math.PI * 1.5, true);
+      ctx.arc(13 * s, 0, 9.5 * s, Math.PI, Math.PI * 1.5);
+      ctx.lineTo(23 * s, -9.5 * s);
+      ctx.stroke();
+      ctx.strokeStyle = '#3b82f6';
+      ctx.beginPath();
+      ctx.arc(13 * s, 0, 9.5 * s, Math.PI, Math.PI * 0.5, true);
+      ctx.lineTo(23 * s, 9.5 * s);
       ctx.stroke();
       ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(10 * s, -15 * s, 8 * s, 6 * s);
-      ctx.fillRect(10 * s, 9 * s, 8 * s, 6 * s);
+      ctx.fillRect(21 * s, -12.5 * s, 6 * s, 6 * s);
+      ctx.fillRect(21 * s, 6.5 * s, 6 * s, 6 * s);
       if (Math.random() < 0.35) {
         ctx.strokeStyle = 'rgba(56,189,248,.65)';
         ctx.lineWidth = 1.6 * s;
         ctx.beginPath();
-        ctx.arc(22 * s, 0, 14 * s, -0.7, 0.7);
+        ctx.arc(28 * s, 0, 10 * s, -0.7, 0.7);
         ctx.stroke();
       }
     },

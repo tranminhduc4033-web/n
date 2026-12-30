@@ -58,7 +58,13 @@
         d.life -= dt;
         d.hurtFlash = Math.max(0, d.hurtFlash - dt * 4);
         d.displayHp += (d.hp - d.displayHp) * 0.14;
-        if (d.dead || d.life <= 0 || !d.owner || d.owner.dead) { drones.splice(i, 1); continue; }
+        if (d.dead || d.life <= 0 || !d.owner || d.owner.dead) {
+          const needWin = !d.dead;
+          d.dead = true;
+          drones.splice(i, 1);
+          if (needWin) checkWinner();
+          continue;
+        }
         if (koTimer > 0 || winnerText !== '') continue;
 
         // Sợ Sét: nếu có tia sét rơi trúng gần Drone -> nổ luôn
@@ -211,7 +217,13 @@
         w.life -= dt; w.atkCd = Math.max(0, w.atkCd - dt);
         w.hurtFlash = Math.max(0, w.hurtFlash - dt * 4);
         w.displayHp += (w.hp - w.displayHp) * 0.14;
-        if (w.dead || w.life <= 0 || !w.owner || w.owner.dead) { wolves.splice(i, 1); continue; }
+        if (w.dead || w.life <= 0 || !w.owner || w.owner.dead) {
+          const needWin = !w.dead;
+          w.dead = true;
+          wolves.splice(i, 1);
+          if (needWin) checkWinner();
+          continue;
+        }
         if (koTimer > 0 || winnerText !== '') continue;
 
         if (!isGravityRoom) {

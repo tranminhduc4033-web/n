@@ -75,6 +75,9 @@
           if (dist(pr.x, pr.y, s.x, s.y - 12) < 22 + pr.r) {
             const mult = (pr.kind === 'divineArrow' || pr.kind === 'godWeapon') ? 2.5 : 1.0;
             s.hp -= (pr.dmg || 8) * mult;
+            if (['rocket', 'fireball', 'meteor', 'dragonMeteor'].includes(pr.kind)) {
+              explodeAt(pr.x, pr.y, pr.owner, 115, pr.dmg, 14, pr.color || '#f97316', true);
+            }
             projectiles.splice(pi, 1);
             break;
           }

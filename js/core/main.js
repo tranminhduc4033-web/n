@@ -47,6 +47,7 @@ function loadLastConfigs() {
     if ($('selMap')) $('selMap').value = matchConfig.mapId;
     if ($('chkDrops')) $('chkDrops').checked = !!matchConfig.dropWeapons;
     if ($('chkAutoRematch')) $('chkAutoRematch').checked = !!matchConfig.autoRematch;
+    if ($('chkBoss')) $('chkBoss').checked = matchConfig.spawnBoss !== false;
   } catch (_) {}
 }
 
@@ -103,9 +104,14 @@ $('btnReset').onclick = () => startMatch();
 $('btnRandAll').onclick = () => { randAll(); startMatch(); };
 $('btnMenuRandAll').onclick = () => { randAll(); saveLastConfigs(); renderMenu(); };
 $('selCount').onchange = e => { matchConfig.count = Number(e.target.value); saveLastConfigs(); renderMenu(); };
-$('selMap').onchange = e => { matchConfig.mapId = e.target.value; saveLastConfigs(); };
+$('selMap').onchange = e => { matchConfig.mapId = e.target.value; saveLastConfigs(); if (typeof MenuUI !== 'undefined') MenuUI.syncHeader(typeof TowerMode !== 'undefined' && TowerMode.active); };
 $('chkDrops').onchange = e => { matchConfig.dropWeapons = e.target.checked; saveLastConfigs(); };
 $('chkAutoRematch').onchange = e => { matchConfig.autoRematch = e.target.checked; saveLastConfigs(); };
+if ($('chkBoss')) $('chkBoss').onchange = e => {
+  matchConfig.spawnBoss = e.target.checked;
+  saveLastConfigs();
+  if (typeof MenuUI !== 'undefined') MenuUI.syncHeader(typeof TowerMode !== 'undefined' && TowerMode.active);
+};
 $('btnStart').onclick = () => {
   if (!ModeManager.onMenuStartButton()) {
     menuOverlay.classList.add('hidden');
@@ -576,7 +582,7 @@ function startMatch() {
   tornadoes = []; hazards = []; spikes = []; floorCracks = []; gunBarrages = [];
   droppedWeapons = []; flyingArmor = []; armorShards = []; particles = []; rings = [];
   afterimages = []; floatingTexts = []; decals = []; nets = []; hooks = [];
-  vines = []; flytraps = []; kingCannons = []; stonePillars = []; miniSoldiers = [];
+  vines = []; flytraps = []; kingCannons = []; stonePillars = []; miniSoldiers = []; healBeams = [];
   domains = []; musicNotes = []; snakes = []; drawnWalls = [];
   darkSpheres = []; spiderWebs = []; spiderThreads = []; cocoons = [];
   dragons = []; dragonBreaths = []; nextDragonId = 1;
@@ -591,13 +597,24 @@ function startMatch() {
 
   const n = matchConfig.count;
   const pad = isWindmillMap ? 320 : (matchConfig.mapId === 'ultraNarrow' ? 60 : 110);
-  const spawnL = isWideMap ? 120 : WALL_L + pad;
-  const spawnR = isWideMap ? 1080 : WALL_R - pad;
+  const isCityWide = isWideMap && wideProps.lamps && wideProps.lamps.length > 0;
+  const spawnL = isCityWide ? 120 : (isWideMap ? WALL_L + 160 : WALL_L + pad);
+  const spawnR = isCityWide ? 1080 : (isWideMap ? WALL_R - 160 : WALL_R - pad);
   const span = spawnR - spawnL;
   for (let i = 0; i < n; i++) {
-    const x = n === 1 ? W / 2 : spawnL + (i / (n - 1)) * span;
+    let x = n === 1 ? W / 2 : spawnL + (i / (n - 1)) * span;
+    if (isBossMap && matchConfig.spawnBoss !== false) {
+      const half = Math.ceil(n / 2);
+      if (i < half) {
+        const leftCount = half;
+        x = leftCount === 1 ? (WALL_L + 160 + 380) * 0.5 : WALL_L + 160 + (i / (leftCount - 1)) * (380 - (WALL_L + 160));
+      } else {
+        const rightCount = n - half, rightIndex = i - half;
+        x = rightCount === 1 ? (820 + WALL_R - 160) * 0.5 : 820 + (rightIndex / (rightCount - 1)) * (WALL_R - 160 - 820);
+      }
+    }
     const y = isGravityRoom ? H * 0.48 : (isLavaMap ? 440 : FLOOR - 75);
-    const f = new Fighter(i + 1, fighterConfigs[i], x, y, x <= W / 2 ? 1 : -1);
+    const f = new Fighter(i + 1, fighterConfigs[i], x, y, isBossMap ? (x <= 600 ? 1 : -1) : (x <= W / 2 ? 1 : -1));
     fighters.push(f);
     if (f.skills.has('king')) { queueCam({ type: 'kingIntro', fighter: f, timer: 2.0, maxTimer: 2.0 }); spawnPopup(f.head.x, f.head.y - 36, 'ĐỨC VUA GIÁ LÂM!', '#facc15', 19); }
     if (f.isFullIronMan) {
@@ -673,6 +690,9 @@ function tick(ts) {
 
         if (focusCam) {
           focusCam.timer -= FDT / 0.48;
+          if (focusCam.type === 'bossPhase' && typeof TentacleBoss !== 'undefined') {
+            TentacleBoss.tickCutscene(FDT / 0.48);
+          }
           if (focusCam.type === 'wallBreaker' && focusCam.fighter.wallBreakStep > 0) focusCam.fighter.advanceWallBreaker(FDT);
           if (focusCam.fighter) {
             focusCam.fighter.applyActiveRagdoll(fighters);
@@ -682,6 +702,11 @@ function tick(ts) {
 		  
 		  if (focusCam.type === 'ironmanIntro') {
   const fdt = FDT * 1.45;
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.x += pt.vx; pt.y += pt.vy; pt.vx *= pt.drag; pt.vy *= pt.drag; pt.vy += pt.grav; pt.life--;
+    if (pt.life <= 0) { freeParticle(pt); particles[i] = particles[particles.length - 1]; particles.pop(); }
+  }
   for (let i = flyingArmor.length - 1; i >= 0; i--) {
     const fa = flyingArmor[i];
     if (!fa.fighter || fa.fighter.dead) { flyingArmor.splice(i, 1); continue; }
@@ -900,7 +925,8 @@ if (focusCam.type === 'evilAbyss') {
         }
 
         if (koTimer > 0 || winnerText !== '') {
-          const stillHostile = fighters.some((a, i) => !a.dead && fighters.some((b, j) => j > i && !b.dead && !Registry.isFriendly(a, b)));
+          const bossHostile = fighters.some(f => !f.dead) && Registry.getActivePets().some(p => !p.dead && p.isBoss);
+          const stillHostile = bossHostile || fighters.some((a, i) => !a.dead && fighters.some((b, j) => j > i && !b.dead && !Registry.isFriendly(a, b)));
           if (stillHostile) { koTimer = 0; winnerText = ''; }
           else {
             koTimer -= FDT / Math.max(0.32, es);
@@ -941,6 +967,10 @@ if (focusCam.type === 'evilAbyss') {
   tx = clamp(focusCam.fighter.head.x, W * 0.2, W * 0.8);
   ty = clamp(focusCam.fighter.head.y, H * 0.18, H * 0.8);
   tz = 2.45;
+} else if (focusCam.type === 'bossPhase' && focusCam.boss) {
+  tx = focusCam.boss.x;
+  ty = focusCam.boss.y - 35;
+  tz = 1.15;
     } else {
       tx = clamp(focusCam.fighter.hip.x, W * 0.2, W * 0.8);
       ty = clamp(focusCam.fighter.hip.y - 18, H * 0.22, H * 0.8);
@@ -948,7 +978,11 @@ if (focusCam.type === 'evilAbyss') {
     }
   } else if (isWideMap || autoZoom) {
     const alive = fighters.filter(f => !f.dead && !f.voidDead);
-    if (isWideMap && alive.length >= 1) {
+    if (isBossMap) {
+      tz = Math.min(W / (WALL_R - WALL_L + 120), H / (FLOOR - CEIL + 90));
+      tx = (WALL_L + WALL_R) * 0.5;
+      ty = (CEIL + FLOOR) * 0.5 - 6;
+    } else if (isWideMap && alive.length >= 1) {
       let minX = alive[0].hip.x, maxX = alive[0].hip.x, minY = alive[0].chest.y, maxY = alive[0].hip.y;
       for (const f of alive) {
         minX = Math.min(minX, f.hip.x); maxX = Math.max(maxX, f.hip.x);
@@ -997,11 +1031,15 @@ if (focusCam.type === 'evilAbyss') {
 
   ctx.save(); ctx.translate(viewOffX + sx * viewScale, viewOffY + sy * viewScale); ctx.scale(viewScale, viewScale);
   ctx.save(); ctx.beginPath(); ctx.rect(screenRatio > baseRatio ? -extraW : 0, 0, screenRatio > baseRatio ? drawW : W, H); ctx.clip(); ctx.translate(W / 2, H / 2); ctx.scale(camZoom, camZoom); ctx.translate(-camX, -camY);
-  if (!ModeManager.onDrawBackdrop(ctx)) drawArena();
-  ModeManager.onDrawWorldOverlay(ctx);
-  drawWorldFX();
+  ctx.save();
+  try { if (!ModeManager.onDrawBackdrop(ctx)) drawArena(); } finally { ctx.restore(); }
+  ctx.save();
+  try { ModeManager.onDrawWorldOverlay(ctx); } finally { ctx.restore(); }
+  ctx.save();
+  try { drawWorldFX(); } finally { ctx.restore(); }
   for (const f of ModeManager.onSortFighters(fighters)) {
-    if (!ModeManager.onDrawFighterWrapper(ctx, f)) f.draw(ctx);
+    ctx.save();
+    try { if (!ModeManager.onDrawFighterWrapper(ctx, f)) f.draw(ctx); } finally { ctx.restore(); }
   }
   if (dragNode) { ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(dragNode.x, dragNode.y); ctx.lineTo(pointerX, pointerY); ctx.stroke(); ctx.setLineDash([]); }
   ctx.restore();

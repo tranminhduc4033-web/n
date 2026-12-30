@@ -43,17 +43,21 @@
     },
     onDrawFighter(ctx, f) {
       if (f.voidDead || !hasSkates(f)) return;
-      const s = f.scale, eaten = f.eatenParts || {};
+      if (Math.abs(f.hip.x - f.hip.ox) <= 3.2) return;
+      const s = f.scale;
       ctx.save();
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2 * s; ctx.lineCap = 'round';
       for (const [pk, ft] of [['lLeg', f.lFoot], ['rLeg', f.rFoot]]) {
-        if (eaten[pk] || f.armor[pk].id !== 'rollerSkates' || f.armor[pk].dur <= 0) continue;
-        ctx.fillStyle = '#ec4899';
-        ctx.fillRect(ft.x - 9 * s, ft.y - 2 * s, 18 * s, 6 * s);
-        ctx.fillStyle = '#fde047';
-        ctx.beginPath();
-        ctx.arc(ft.x - 5 * s, ft.y + 6 * s, 3.2 * s, 0, 6.283);
-        ctx.arc(ft.x + 5 * s, ft.y + 6 * s, 3.2 * s, 0, 6.283);
-        ctx.fill();
+        if (f.eatenParts && f.eatenParts[pk] || f.armor[pk].id !== 'rollerSkates' || f.armor[pk].dur <= 0) continue;
+        const dir = Math.sign(f.hip.x - f.hip.ox);
+        for (let k = 0; k < 3; k++) {
+          const sx = ft.x - dir * (4 + k * 3) * s;
+          const sy = ft.y + 3 * s + k * 2 * s;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx - dir * (5 + Math.random() * 5) * s, sy + (Math.random() - 0.5) * 8 * s);
+          ctx.stroke();
+        }
       }
       ctx.restore();
     },

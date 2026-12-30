@@ -43,19 +43,5 @@
       }
       return false;
     },
-    onDrawWorld(ctx) {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(239,68,68,.75)';
-      ctx.lineWidth = 2.6;
-      ctx.setLineDash([6, 4]);
-      for (const f of fighters) {
-        const d = f.pluginData;
-        if (!f.dead && d && (d._voodooTimer || 0) > 0 && d._voodooTgt && !d._voodooTgt.dead) {
-          ctx.beginPath(); ctx.moveTo(f.chest.x, f.chest.y); ctx.lineTo(d._voodooTgt.chest.x, d._voodooTgt.chest.y); ctx.stroke();
-        }
-      }
-      ctx.setLineDash([]);
-      ctx.restore();
-    },
   });
 })();

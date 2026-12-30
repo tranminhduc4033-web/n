@@ -32,13 +32,17 @@
         // Cắt thêm 7% MaxHP chuẩn lên Sói & 35% tỉ lệ chặt gãy 1 chi
         const burn = Math.max(8, def.totalMaxHp() * 0.07);
         const pk = info.partKey || 'torso';
-        if (['lArm', 'rArm', 'lLeg', 'rLeg'].includes(pk) && !def.parts[pk].broken && Math.random() < 0.35) {
+        if (def.pixelTimer > 0) {
+          def.pixelHp = Math.max(0, def.pixelHp - burn);
+          def.hp = Math.max(0, Math.round(def.pixelHp));
+        } else if (['lArm', 'rArm', 'lLeg', 'rLeg'].includes(pk) && !def.parts[pk].broken && Math.random() < 0.35) {
           def.parts[pk].hp = 0; def.parts[pk].broken = true;
+          def.hp = Math.max(0, Math.round(def.totalHp()));
           spawnPopup(def.head.x, def.head.y - 34, `CHÉM ĐỨT ${PART_LABELS[pk].toUpperCase()}!`, '#f8fafc', 15);
         } else {
           def.parts[pk].hp = Math.max(0, def.parts[pk].hp - burn);
+          def.hp = Math.max(0, Math.round(def.totalHp()));
         }
-        def.hp = Math.max(0, Math.round(def.totalHp()));
         if (!def.dead) def.stun = Math.max(def.stun, 0.45);
         spawnParts(info.ix, info.iy, '#f8fafc', 12, 7, 20, 3.5);
         checkDeathOrAnime(def);

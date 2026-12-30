@@ -196,7 +196,7 @@ const TowerMode = {
   },
 
   prepareFloor(floor) {
-    this.currentFloor = clamp(floor, 1, 100);
+    this.currentFloor = clamp(floor, 1, this.maxUnlocked);
     const custom = this.customFloors[this.currentFloor];
     if (custom && Array.isArray(custom.enemies) && custom.enemies.length) {
       this.floorBudget = custom.budget != null && Number.isFinite(Number(custom.budget)) && Number(custom.budget) >= 0
@@ -292,7 +292,8 @@ const TowerMode = {
 Object.assign(TowerMode, {
   enter(opts) {
     this.active = true;
-    this.prepareFloor(opts && opts.floor || this.currentFloor);
+    const targetFloor = clamp(opts && opts.floor ? Number(opts.floor) : this.currentFloor, 1, this.maxUnlocked);
+    this.prepareFloor(targetFloor);
   },
   exit() {
     this.active = false; this.inTowerFight = false; this.restoreDevConfigs();

@@ -75,14 +75,15 @@
     return all.find(o => o.id === f.targetId && !o.dead) || null;
   }
 
-  function getRealMeleeReach(f) {
+  function getRealMeleeReach(f, oppScale = f.scale) {
     const w = f.getWeapon();
     const arVal = f.stat('attackRange');
     const extM = arVal < 0 ? clamp(1 + arVal / 42, 0.35, 1) : (1 + Math.min(1.6, arVal / 95));
+    const minMelee = 44 * f.scale + oppScale * 16;
     if (w.type === 'melee' && w.id !== 'none') {
-      return (64 * extM + w.range * 0.72) * f.scale;
+      return Math.max(minMelee, (64 * extM + w.range * 0.72) * f.scale);
     }
-    return 66 * extM * f.scale;
+    return Math.max(minMelee, 66 * extM * f.scale);
   }
 
   function clampBodyVel(f, maxVx, maxUpVy = null) {
@@ -94,6 +95,39 @@
       n.ox = n.x - vx;
       n.oy = n.y - vy;
     }
+  }
+
+  function findBlockingObstacle(f, dir) {
+    if (!dir || isGravityRoom) return null;
+    const s = f.scale;
+    const hx = f.hip.x, hy = f.hip.y;
+    const boxes = typeof drawnWalls !== 'undefined' ? [...platforms, ...drawnWalls] : platforms;
+    for (const p of boxes) {
+      if (p.destroyed || p.wall || p.ceil || p.lava) continue;
+      if (p.h < 65) continue;
+      if (hy + 40 * s <= p.y + 4 || f.head.y - f.head.r >= p.y + p.h) continue;
+      const edgeX = dir > 0 ? p.x : (p.x + p.w);
+      const gap = (edgeX - (hx + dir * 12 * s)) * dir;
+      if (gap >= -12 * s && gap <= 26 * s && (hx - (p.x + p.w * 0.5)) * dir < 0) {
+        return { dir, wallX: edgeX, topY: p.y };
+      }
+    }
+    return null;
+  }
+
+  function hasBarrierBetween(a, b) {
+    if (!a || !b || a.dead || b.dead) return false;
+    const minX = Math.min(a.chest.x, b.chest.x);
+    const maxX = Math.max(a.chest.x, b.chest.x);
+    const minY = Math.min(a.chest.y, b.chest.y);
+    const maxY = Math.max(a.hip.y, b.hip.y);
+    const boxes = typeof drawnWalls !== 'undefined' ? [...platforms, ...drawnWalls] : platforms;
+    for (const p of boxes) {
+      if (p.destroyed || p.wall || p.ceil || p.lava || p.h < 65) continue;
+      const cx = p.x + p.w * 0.5;
+      if (cx > minX && cx < maxX && maxY > p.y + 6 && minY < p.y + p.h) return true;
+    }
+    return false;
   }
 
   // 1. Vá separateBodies: chống lướt xuyên qua nhau & chống kẹp chồng sát tường
@@ -109,11 +143,11 @@
           if (a.dead || b.dead || a.ridingDragon || b.ridingDragon || linked(a, b) || linked(b, a)) continue;
           if (a.wallBreakStep > 0 || b.wallBreakStep > 0) continue;
           if (a.state === 'SLIDE' || b.state === 'SLIDE') continue;
-          if ((a.vaultTimer || 0) > 0 || (b.vaultTimer || 0) > 0) continue;
+          if (a.state === 'VAULT' || b.state === 'VAULT') continue;
           if (Math.abs(a.hip.y - b.hip.y) > 64 * Math.max(a.scale, b.scale)) continue;
 
           let dx = b.hip.x - a.hip.x;
-          const md = 19 * (a.scale + b.scale);
+          const md = 16 * (a.scale + b.scale);
           if (Math.abs(dx) < md) {
             if (Math.abs(dx) < 0.5) dx = (a.id < b.id ? 1 : -1) * 0.5;
             const dir = Math.sign(dx);
@@ -134,11 +168,13 @@
             a.chest.x -= dir * push * shareA * 0.8;
             b.hip.x += dir * push * shareB * 2;
             b.chest.x += dir * push * shareB * 0.8;
+            if (a.freezeTimer > 0) { a.hip.ox -= dir * push * shareA * 2; a.chest.ox -= dir * push * shareA * 0.8; }
+            if (b.freezeTimer > 0) { b.hip.ox += dir * push * shareB * 2; b.chest.ox += dir * push * shareB * 0.8; }
 
             const avx = a.hip.x - a.hip.ox;
             const bvx = b.hip.x - b.hip.ox;
-            if (avx * dir > 0.5) a.hip.ox = a.hip.x - avx * 0.3;
-            if (bvx * dir < -0.5) b.hip.ox = b.hip.x - bvx * 0.3;
+            if (avx * dir > 0.5) a.hip.ox = a.hip.x - avx * 0.65;
+            if (bvx * dir < -0.5) b.hip.ox = b.hip.x - bvx * 0.65;
           }
         }
       }
@@ -154,7 +190,7 @@
       if (curVy < -1.0) n.oy = n.y + 1.0;
     }
     const maxVx = clamp(vx, -10.5, 10.5);
-    const maxVy = clamp(vy, -8.5, -5.5);
+    const maxVy = clamp(vy, -15.5, -5.5);
     if (_origJump) {
       _origJump.call(this, maxVx, maxVy);
     } else {
@@ -233,12 +269,41 @@
       return;
     }
 
+    if (b._obsClimb && (this.stun > 0 || this.freezeTimer > 0 || koTimer > 0 || winnerText !== '' || isSpecialLocked(this, false))) {
+      b._obsClimb = null;
+    }
+
     if (isSpecialLocked(this, false) || koTimer > 0 || winnerText !== '') {
       _origUpdateAI.call(this, all, dt);
       return;
     }
 
-    if (!['RUN', 'IDLE', 'WALL_CLIMB', 'WALL_WAIT'].includes(this.state) && this.stateTimer <= 0) {
+    // Đang bám leo cột / vật cản giữa sân
+    if (b._obsClimb) {
+      b._obsClimb.timer -= dt;
+      this.hurtFlash = Math.max(0, this.hurtFlash - dt * 4);
+      this.jumpCooldown = Math.max(0, this.jumpCooldown - dt);
+      this.phase += dt * 11 * Math.max(0.6, this.stat('speed'));
+      const oc = b._obsClimb;
+      const drifted = Math.abs(this.hip.x - oc.wallX) > 64 * this.scale;
+      if (this.stun > 0 || this.freezeTimer > 0 || oc.timer <= 0 || isGravityRoom || drifted || (!this.canUse('lArm') && !this.canUse('rArm'))) {
+        b._obsClimb = null;
+      } else {
+        this.facing = oc.dir;
+        this.state = 'RUN';
+        if (this.hip.y <= oc.topY - 34 * this.scale) {
+          b._obsClimb = null;
+          for (const n of this.nodes) {
+            n.ox = n.x; n.oy = n.y;
+            addV(n, oc.dir * 9.5, -6.5);
+          }
+          this.jumpCooldown = 0.7;
+        }
+        return;
+      }
+    }
+
+    if (!['RUN', 'IDLE', 'WALL_CLIMB'].includes(this.state) && this.stateTimer <= 0) {
       this.state = 'RUN';
       this.comboCount = 0;
     }
@@ -279,7 +344,7 @@
       if (b.idleStallTimer > 2.0) {
         b.tactic = 'ENGAGE'; b.tacticTimer = 1.2;
       } else if (b.tactic === 'STALK') {
-        if (absDx < getRealMeleeReach(this) * 0.95 || (opp.state === 'RUN' && opp.cooldown > 0.12 && absDx < 115 * s)) {
+        if (absDx < getRealMeleeReach(this, opp.scale || 1) * 0.95 || (opp.state === 'RUN' && opp.cooldown > 0.12 && absDx < 115 * s)) {
           b.tactic = 'PRESSURE'; b.tacticTimer = rand(0.7, 1.3);
           this.cooldown = Math.min(this.cooldown, 0.04);
         } else if (b.tacticTimer <= 0) {
@@ -322,28 +387,54 @@
       this.jump(-nw * 8.5, -10.0);
     }
 
+    const runDir = Math.sign(dx) || this.facing;
+    const obs = (this.state === 'RUN' && this.stun <= 0) ? findBlockingObstacle(this, runDir) : null;
+    if (obs && (opp.hip.x - obs.wallX) * obs.dir >= -8) {
+      if (this.hip.y - obs.topY < 90 * s && grounded && this.jumpCooldown <= 0) {
+        this.jump(obs.dir * 7.5, -13.5);
+        return;
+      }
+      if (this.canUse('lArm') && this.canUse('rArm')) {
+        b._obsClimb = { dir: obs.dir, wallX: obs.wallX, topY: obs.topY, timer: 2.8 };
+        this.facing = obs.dir;
+        this.stateTimer = 0;
+        return;
+      }
+      if (grounded && this.jumpCooldown <= 0) {
+        this.jump(obs.dir * 7.5, -14.5);
+        return;
+      }
+    }
+
     const prevState = this.state;
     const prevStun = this.stun;
     const prevAttackHit = this.attackHit;
-    const prevVault = this.vaultTimer || 0;
+    const prevVault = this.state === 'VAULT';
     const prevEvasiveCd = this.aiEvasiveCd || 0;
 
     _origUpdateAI.call(this, all, dt);
 
+    if (hasBarrierBetween(this, opp) && (this.state === 'ATTACK' || this.state === 'BLOCK')) {
+      this.state = 'RUN';
+      this.stateTimer = 0;
+      this.cooldown = 0.14;
+      if (prevState !== 'ATTACK' && !grounded) clampBodyVel(this, null, -3.5);
+    }
+
     // Chặn tự ý leo tường khi đang đánh ngang dưới đất (trừ Người Nhện / WallAmbush)
-    if (prevState === 'RUN' && this.state === 'WALL_CLIMB' && !this.skills.has('manSpider') && !this.wallAmbushReady && dy > -105 * s) {
+    if (prevState === 'RUN' && this.state === 'WALL_CLIMB' && !this.skills.has('manSpider') && !obs && dy >= -75 * s) {
       this.state = 'RUN';
       this.stateTimer = 0;
       if (grounded && this.jumpCooldown <= 0 && nw !== 0) this.jump(-nw * 6.5, -7.8);
     }
 
     // Chặn Vault sát tường hoặc Vault khi địch đang trên không
-    if (prevVault <= 0 && (this.vaultTimer || 0) > 0) {
+    if (!prevVault && this.state === 'VAULT') {
       const oppNearWall = opp.hip.x < WALL_L + 85 || opp.hip.x > WALL_R - 85;
       if (oppNearWall || !opp.isGrounded() || prevEvasiveCd > 0) {
-        this.vaultTimer = 0;
-        this.vaultTarget = null;
         this.state = 'RUN';
+        this.stateTimer = 0;
+        this.vaultTarget = null;
       } else {
         this.aiEvasiveCd = 3.0;
       }
@@ -369,14 +460,15 @@
 
     // Kiểm tra đòn đánh cận chiến: chống đấm gió & hãm đà trượt
     if (this.state === 'ATTACK' && (prevState !== 'ATTACK' || (prevAttackHit && !this.attackHit))) {
-      const lungeTypes = ['dropKick', 'wallAmbush', 'obeseCrush', 'shoulderRam', 'sumoPush'];
+      const lungeTypes = ['dropKick', 'obeseCrush', 'shoulderRam', 'sumoPush'];
       if (!lungeTypes.includes(this.attackType)) {
-        const realReach = getRealMeleeReach(this) + (opp.scale || 1) * 14;
+        const realReach = getRealMeleeReach(this, opp.scale || 1) + (opp.scale || 1) * 14;
         const vGap = Math.abs(opp.chest.y - this.chest.y);
         if (absDx > realReach || vGap > 74 * Math.max(s, opp.scale || 1)) {
           this.state = 'RUN';
           this.stateTimer = 0;
-          this.cooldown = 0.03;
+          this.cooldown = 0.14;
+          if (prevState !== 'ATTACK' && !grounded) clampBodyVel(this, null, -3.5);
           b.tactic = 'ENGAGE';
           this.commitMode = 'RUSH';
           if (vGap > 74 * Math.max(s, opp.scale || 1) && opp.chest.y < this.chest.y && grounded && this.jumpCooldown <= 0 && absDx < 160 * s) {
@@ -469,11 +561,42 @@
       return;
     }
 
+    const b = ensureBrain(this);
+    if (b._obsClimb && !isSpecialLocked(this, false)) {
+      const oc = b._obsClimb;
+      const s = this.scale, dir = oc.dir;
+      const climbSpd = 6.2 * Math.max(0.6, this.stat('speed'));
+      const targetHipY = Math.max(oc.topY - 36 * s, this.hip.y - climbSpd);
+      pullW(this.hip, oc.wallX - dir * 18 * s, targetHipY, 0.30, 0.28);
+      for (const n of this.nodes) addV(n, 0, -(lowGravity ? 0.22 : 0.56));
+      pullRel(this.chest, this.hip, this.hip.x + dir * 5 * s, this.hip.y - 32 * s, 0.24, 0.25, 0.2);
+      pullRel(this.head, this.chest, this.chest.x + dir * 6 * s, this.chest.y - 20 * s, 0.24, 0.25, 0.15);
+      const cp = this.phase * 1.9, wx = oc.wallX - dir * 4;
+      if (this.canUse('lArm')) pullW(this.lHand, wx, this.chest.y - 16 * s + Math.sin(cp) * 16 * s, 0.24, 0.25);
+      if (this.canUse('rArm')) pullW(this.rHand, wx, this.chest.y - 16 * s + Math.sin(cp + Math.PI) * 16 * s, 0.24, 0.25);
+      if (this.canUse('lLeg')) pullW(this.lFoot, wx, this.hip.y + 18 * s + Math.sin(cp + Math.PI) * 14 * s, 0.24, 0.25);
+      if (this.canUse('rLeg')) pullW(this.rFoot, wx, this.hip.y + 18 * s + Math.sin(cp) * 14 * s, 0.24, 0.25);
+      return;
+    }
+
     const isProxyTarget = !!(opp && opp.isDragonProxy);
     _origApplyRagdoll.call(this, all);
 
     if (isSpecialLocked(this, false) || !opp || opp.dead) return;
     const oppDx = Math.abs(opp.hip.x - hx);
+
+    // Chống kẹt chân trên mép bục/cột khi hông đã bước ra ngoài
+    if (!isGravityRoom && this.state === 'RUN' && this.stun <= 0) {
+      const syLedge = Math.min(FLOOR, getSurf(hx, hy));
+      if (syLedge >= FLOOR - 2) {
+        const highFoot = [this.lFoot, this.rFoot].find(ft => ft.onGround && ft.y < FLOOR - 24);
+        if (highFoot && hy > highFoot.y - 38 * s) {
+          pullY(this.hip, highFoot.y - 48 * s, 0.24, 0.26);
+          addV(this.hip, f * 1.4, -0.6);
+          addV(highFoot, f * 2.4, -3.2);
+        }
+      }
+    }
 
     // Chống đứng đơ khi target là Rồng/Pet
     if (isProxyTarget && this.state === 'RUN' && this.commitMode !== 'HOLD' && oppDx > 48 * s) {
@@ -486,18 +609,18 @@
       const spdMult = Math.min(2.5, this.stat('speed'));
       if (this.state === 'RUN') {
         const maxRunVx = 4.6 * spdMult * clamp(s, 0.72, 1.4);
-        clampBodyVel(this, maxRunVx, this.jumpCooldown > 0.7 ? -10.5 : null);
+        clampBodyVel(this, maxRunVx, this.jumpCooldown > 0.55 ? -15.0 : null);
         // Phanh nhẹ khi vào tầm đánh để không lướt xuyên nhau
         if (this.commitMode === 'RUSH' && oppDx < 76 * s) {
           const vx = this.hip.x - this.hip.ox;
           const maxApp = clamp((oppDx - 28 * s) * 0.11, 0.6, 3.8) * s;
           if (vx * f > maxApp) this.hip.ox = this.hip.x - f * maxApp;
         }
-      } else if (this.state === 'SLIDE' || this.state === 'DODGE' || (this.vaultTimer || 0) > 0) {
+      } else if (this.state === 'SLIDE' || this.state === 'DODGE' || this.state === 'VAULT') {
         const maxDashVx = 6.6 * Math.min(2.0, spdMult);
-        const maxUp = (this.vaultTimer || 0) > 0 ? -7.5 : -5.2;
+        const maxUp = this.state === 'VAULT' ? -7.5 : -5.2;
         clampBodyVel(this, maxDashVx, maxUp);
-        if ((this.vaultTimer || 0) > 0 && this.hip.y < opp.head.y - 34 * (opp.scale || 1)) {
+        if (this.state === 'VAULT' && this.hip.y < opp.head.y - 34 * (opp.scale || 1)) {
           const vy = this.hip.y - this.hip.oy;
           if (vy < -1.5) this.hip.oy = this.hip.y + 1.5;
         }
@@ -522,14 +645,23 @@
       } else if (this.style === 'drunken') {
         pullRel(this.chest, this.hip, hx + sway, hy - 33 * s, k, 0.24, 0.25);
         if (this.canUse('rArm')) pullRel(this.rHand, this.chest, this.chest.x + f * 20 * s, this.chest.y - 10 * s + sway, k, 0.22, 0.2);
+      } else if (this.style === 'baji') {
+        if (this.canUse('lArm')) pullRel(this.lHand, this.chest, this.chest.x + f * 25 * s + sway * 0.5, this.chest.y - 4 * s + bob, k * 0.85, 0.2, 0.10);
+        if (this.canUse('rArm')) pullRel(this.rHand, this.chest, this.chest.x - f * 6 * s - sway * 0.5, this.chest.y - 10 * s - bob, k * 0.85, 0.2, 0.10);
       } else {
         if (this.canUse('lArm')) pullRel(this.lHand, this.chest, this.chest.x + f * 21 * s, this.chest.y - 8 * s + bob, k, 0.22, 0.2);
         if (this.canUse('rArm')) pullRel(this.rHand, this.chest, this.chest.x + f * 12 * s, this.chest.y + 3 * s - bob, k, 0.22, 0.2);
+      }
+      if (this.isGrounded() && oppDx > 68 * s && oppDx < 190 * s) {
+        addV(this.hip, Math.sin(simTime * 3.8 + b.seed) * 0.35 * f, 0);
       }
     }
 
     // Nhắm đòn theo độ cao thực tế của đối thủ
     if (this.state === 'ATTACK' && oppDx < 145 * s) {
+      const arVal = this.stat('attackRange');
+      const extM = arVal < 0 ? clamp(1 + arVal / 42, 0.35, 1) : (1 + Math.min(1.6, arVal / 95));
+      const aimReach = 48 * s * clamp(extM, 0.72, 1.35);
       const t = 1 - this.stateTimer / Math.max(0.05, this.attackDur);
       if (t > 0.14 && t < 0.78) {
         const oppLow = !opp.isDragonProxy && opp.canUse && !opp.canUse('lLeg') && !opp.canUse('rLeg');
@@ -539,7 +671,7 @@
 
         if (['jab', 'slap', 'wolfClaw', 'divinePierce', 'bloodSpear'].includes(this.attackType) && (useR ? this.canUse('rArm') : this.canUse('lArm'))) {
           const dyArm = clamp(targetY - this.chest.y, -34 * s, 34 * s);
-          pullRel(aH, this.chest, this.chest.x + f * 48 * s, this.chest.y + dyArm, k * 1.5, 0.24, 0.2);
+          pullRel(aH, this.chest, this.chest.x + f * aimReach, this.chest.y + dyArm, k * 1.5, 0.24, 0.2);
         } else if (this.attackType === 'uppercut' || this.attackType === 'launchUpper') {
           const dyUp = clamp((opp.head ? opp.head.y : opp.chest.y) - this.chest.y, -46 * s, 20 * s);
           pullRel(aH, this.chest, this.chest.x + f * 36 * s, this.chest.y + dyUp, k * 1.6, 0.24, 0.2);

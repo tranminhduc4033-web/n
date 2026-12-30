@@ -117,7 +117,6 @@ const WMAP = Object.fromEntries(WEAPONS.map(w => [w.id, w]));
 
 const SKILLS = [
   // THƯỜNG
-  { id: 'wallAmbush', name: 'Phản công tường', cat: 'basic', mp: 0, cd: 4.0 },
   { id: 'wallBreaker', name: 'Liên hoàn vỡ sàn', cat: 'basic', mp: 20, cd: 8.5 },
   { id: 'grab', name: 'Túm quăng', cat: 'basic', mp: 0, cd: 4.5 },
   { id: 'suplex', name: 'Quật Tay', cat: 'basic', mp: 0, cd: 5.5 },
@@ -326,6 +325,7 @@ let matchConfig = {
   mapId: 'standard',
   dropWeapons: true,
   autoRematch: true,
+  spawnBoss: true,
 };
 
 function makeCfg(i) {
@@ -398,9 +398,9 @@ function randCfg(cfg) {
 
   // 3) Chọn skill ngẫu nhiên nhưng chỉ nhận nếu tổng điểm <= 50k
   let targetN;
-  if (rollTier < 0.08) targetN = ri(0, 2);
-  else if (rollTier > 0.92) targetN = ri(Math.floor(SKILLS.length * 0.35), Math.floor(SKILLS.length * 0.7));
-  else targetN = ri(0, Math.floor(SKILLS.length * 0.55));
+  if (rollTier < 0.08) targetN = ri(5, 8);
+  else if (rollTier > 0.92) targetN = ri(15, 20);
+  else targetN = ri(8, 14);
 
   const pool = [...SKILLS].sort(() => Math.random() - 0.5);
   const picked = [];

@@ -28,6 +28,7 @@ let flytraps = [];
 let kingCannons = [];
 let stonePillars = [];
 let miniSoldiers = [];
+let healBeams = [];
 let domains = [];
 let musicNotes = [];
 let snakes = [];
@@ -102,6 +103,16 @@ function allocAfterimage() { return _afterimagePool.pop() || { pts: [] }; }
 function freeAfterimage(a) { if (_afterimagePool.length < 40) _afterimagePool.push(a); }
 
 function spawnPopup() {}
+
+function spawnTauntPopup(x, y, text, color = '#fde047', size = 15) {
+  if (floatingTexts.length > 28) return;
+  const ft = allocFT();
+  ft.x = x + rand(-18, 18); ft.y = y - 10;
+  ft.vx = rand(-1.5, 1.5); ft.vy = rand(-2.5, -1.6);
+  ft.text = text; ft.color = color; ft.size = size;
+  ft.life = 1.25; ft.isPopup = true;
+  floatingTexts.push(ft);
+}
 
 function spawnDmg(x, y, val, color = '#f8fafc', crit = false) {
   if (!showDamage || floatingTexts.length > 28) return;
@@ -410,6 +421,8 @@ class Fighter {
     this.chairUsed = false;
     this.auraFarmTimer = 0;
     this.auraX = x;
+    this.auraWalkToWall = false;
+    this.auraWallSide = 0;
     this.auraBrokenTimer = 0;
     this.auraDebuffTimer = 0;
     this.healCd = 0;
@@ -504,7 +517,6 @@ class Fighter {
     this.burstTimer = 0;
     this.skillCooldowns = {};
     this.wallSide = 0;
-    this.wallAmbushReady = false;
     this.wallSplatCd = 0;
     this.techRollCd = 0;
     this.hurtFlash = 0;
@@ -878,6 +890,7 @@ class Fighter {
     this.collarTarget = null; this.mountTarget = null; this.biteTarget = null;
     this.wolfMaulTarget = null; this.lockTarget = null; this.eatTarget = null;
     this.shadowPinTarget = null; this.shadowPinTimer = 0; this.evilGrabs = [];
+    this.evilBlockTimer = 0; this.evilThreatTimer = 0;
   }
 
   getWeapon() { return WMAP[this.weaponId] || WMAP.none; }

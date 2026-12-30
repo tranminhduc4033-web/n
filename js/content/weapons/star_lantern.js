@@ -27,6 +27,7 @@
     },
     onUpdateAI(fighter, all, dt) {
       if (fighter.weaponId !== 'starLantern' || isBlocked(fighter)) return false;
+      fighter.phase += dt * 8.5 * Math.min(3.5, fighter.stat('speed'));
       const d = fighter.pluginData;
       d._slTimer = (d._slTimer || 0) - dt;
       if (d._slTimer <= 0 || fighter.hip.x < WALL_L + 90 || fighter.hip.x > WALL_R - 90) {
@@ -51,8 +52,8 @@
       pullRel(fighter.head, fighter.chest, fighter.chest.x, fighter.chest.y - 22 * s, 0.26, 0.28, 0.4);
       pullRel(fighter.rHand, fighter.chest, fighter.chest.x + f * 30 * s, fighter.chest.y - 14 * s + Math.sin(simTime * 5) * 3 * s, 0.3, 0.24, 0.2);
       const p = fighter.phase * 1.1, str = 14 * s;
-      if (fighter.canUse('lLeg')) pullRel(fighter.lFoot, fighter.hip, hx + Math.sin(p) * str, hy + 53 * s - Math.max(0, Math.cos(p)) * 8 * s, 0.26, 0.24, 0.25);
-      if (fighter.canUse('rLeg')) pullRel(fighter.rFoot, fighter.hip, hx + Math.sin(p + Math.PI) * str, hy + 53 * s - Math.max(0, Math.cos(p + Math.PI)) * 8 * s, 0.26, 0.24, 0.25);
+      if (fighter.canUse('lLeg')) pullRel(fighter.lFoot, fighter.hip, hx + Math.sin(p) * str, (isGravityRoom ? hy + 53 * s : sy - fighter.lFoot.r) - Math.max(0, Math.cos(p)) * 8 * s, 0.26, 0.24, 0.25);
+      if (fighter.canUse('rLeg')) pullRel(fighter.rFoot, fighter.hip, hx + Math.sin(p + Math.PI) * str, (isGravityRoom ? hy + 53 * s : sy - fighter.rFoot.r) - Math.max(0, Math.cos(p + Math.PI)) * 8 * s, 0.26, 0.24, 0.25);
       return true;
     },
     onFireRanged() {

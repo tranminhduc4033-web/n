@@ -21,11 +21,11 @@
       const hp = Math.max(260, Math.round(f.totalMaxHp() * 0.8));
       const x = clamp(f.hip.x - f.facing * 95, WALL_L + 85, WALL_R - 85);
       catapults.push({
-        owner: f, x, y: isGravityRoom ? f.hip.y : FLOOR - 26,
+        owner: f, x, y: isGravityRoom ? f.hip.y : FLOOR - 44,
         facing: f.facing, hp, maxHp: hp,
         fireCd: 1.8, armAnim: 0, wheelRot: 0,
       });
-      spawnPopup(x, (isGravityRoom ? f.hip.y : FLOOR - 26) - 52, '🪨 MÁY BẮN ĐÁ!', '#fde68a', 15);
+      spawnPopup(x, (isGravityRoom ? f.hip.y : FLOOR - 44) - 52, '🪨 MÁY BẮN ĐÁ!', '#fde68a', 15);
     },
     onUpdateWorld(dt, grav) {
       for (let i = catapults.length - 1; i >= 0; i--) {
@@ -41,6 +41,9 @@
           if (pr.owner === c.owner || Registry.isFriendly(c.owner, pr.owner)) continue;
           if (dist(pr.x, pr.y, c.x, c.y) < 42 + pr.r) {
             c.hp -= (pr.dmg || 10);
+            if (['rocket', 'fireball', 'meteor', 'dragonMeteor'].includes(pr.kind)) {
+              explodeAt(pr.x, pr.y, pr.owner, 115, pr.dmg, 14, pr.color || '#f97316', true);
+            }
             projectiles.splice(pi, 1);
             if (c.hp <= 0) break;
           }
@@ -108,6 +111,7 @@
       for (const c of catapults) {
         ctx.save();
         ctx.translate(c.x, c.y);
+        ctx.scale(1.65, 1.65);
         if (c.facing === -1) ctx.scale(-1, 1);
         const col = (c.owner && c.owner.color) ? c.owner.color : '#b45309';
 
@@ -166,7 +170,7 @@
         ctx.restore();
       }
       for (const b of boulders) {
-        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot);
+        ctx.save(); ctx.translate(b.x, b.y); ctx.scale(1.5, 1.5); ctx.rotate(b.rot);
         if (b.flaming) setGlow(ctx, '#f97316', 16);
         ctx.fillStyle = b.flaming ? '#7c2d12' : '#57534e';
         ctx.strokeStyle = b.flaming ? '#fde047' : '#1c1917';

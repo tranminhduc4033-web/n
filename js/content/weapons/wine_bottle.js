@@ -54,26 +54,17 @@
         }
       }
     },
-    onIncomingDamage(atk, def, ctx) {
-      if (ctx.phase !== 'pre' || !atk || atk.weaponId !== 'wineBottle' || !ctx.isMeleeBody || ctx.isDot) return false;
-      if (atk.pluginData._wineState === 'drunkFull') {
-        atk.pluginData._wineState = 'broken';
-        if (!isGodLike(def) && !Registry.isMinorStunImmune(def)) {
-          def.stun = Math.max(def.stun, 1.5);
-        }
-        const kbM = 1 - def.stat('kbResist') / 100;
-        for (const n of def.nodes) addV(n, ctx.kbx * kbM * 0.5, ctx.kby * kbM * 0.5);
-        spawnArmorShards(ctx.ix, ctx.iy, '#22c55e', 10);
-        spawnPopup(def.head.x, def.head.y - 30, 'BỘP! CHOÁNG 1.5s · VỠ CHAI!', '#86efac', 15);
-        playSFX('shatter');
-        ctx.cancel = true;
-        return true;
-      }
-      return false;
-    },
     onHit(attacker, target, dmg, info) {
       if (!attacker || attacker.weaponId !== 'wineBottle' || !target || target.dead || info.isDot || !info.isMeleeBody) return;
-      if (attacker.pluginData._wineState === 'broken' && !isGodLike(target)) {
+      if (attacker.pluginData._wineState === 'drunkFull') {
+        attacker.pluginData._wineState = 'broken';
+        if (!isGodLike(target) && !Registry.isMinorStunImmune(target)) {
+          target.stun = Math.max(target.stun, 1.5);
+        }
+        spawnArmorShards(info.ix, info.iy, '#22c55e', 10);
+        spawnPopup(target.head.x, target.head.y - 30, 'BỘP! CHOÁNG 1.5s · VỠ CHAI!', '#86efac', 15);
+        playSFX('shatter');
+      } else if (attacker.pluginData._wineState === 'broken' && !isGodLike(target)) {
         target.bleedTimer = Math.max(target.bleedTimer, 4.0);
         target.bleedOwner = attacker;
         spawnPopup(target.head.x, target.head.y - 24, 'RÁCH DA (CHẢY MÁU)!', '#ef4444', 12);
@@ -140,28 +131,43 @@
     },
     onDrawWeapon(ctx, fighter, w, s) {
       const broken = fighter.pluginData._wineState === 'broken';
-      ctx.fillStyle = '#15803d';
-      ctx.strokeStyle = '#86efac';
-      ctx.lineWidth = 1.5 * s;
+      ctx.lineJoin = 'round';
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(-10 * s, -2.5 * s, 5 * s, 5 * s);
+      ctx.fillStyle = '#14532d';
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 1.4 * s;
+      ctx.fillRect(-5 * s, -3.2 * s, 11 * s, 6.4 * s);
+      ctx.strokeRect(-5 * s, -3.2 * s, 11 * s, 6.4 * s);
       if (!broken) {
-        ctx.fillRect(-4 * s, -3 * s, 10 * s, 6 * s);
-        ctx.fillRect(6 * s, -5.5 * s, 22 * s, 11 * s);
-        ctx.strokeRect(6 * s, -5.5 * s, 22 * s, 11 * s);
-        ctx.fillStyle = '#fef3c7';
-        ctx.fillRect(12 * s, -5 * s, 9 * s, 10 * s);
-      } else {
+        ctx.fillStyle = '#15803d';
         ctx.beginPath();
-        ctx.moveTo(-4 * s, -3 * s);
-        ctx.lineTo(14 * s, -5 * s);
-        ctx.lineTo(22 * s, -2 * s);
-        ctx.lineTo(16 * s, 1 * s);
-        ctx.lineTo(24 * s, 4 * s);
-        ctx.lineTo(12 * s, 5 * s);
-        ctx.lineTo(-4 * s, 3 * s);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        ctx.moveTo(6 * s, -3.2 * s);
+        ctx.quadraticCurveTo(11 * s, -7 * s, 15 * s, -7 * s);
+        ctx.lineTo(31 * s, -7 * s);
+        ctx.quadraticCurveTo(33 * s, -7 * s, 33 * s, -5 * s);
+        ctx.lineTo(33 * s, 5 * s);
+        ctx.quadraticCurveTo(33 * s, 7 * s, 31 * s, 7 * s);
+        ctx.lineTo(15 * s, 7 * s);
+        ctx.quadraticCurveTo(11 * s, 7 * s, 6 * s, 3.2 * s);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(17 * s, -6.2 * s, 9 * s, 12.4 * s);
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(19 * s, -3 * s, 5 * s, 6 * s);
+        ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.2 * s;
+        ctx.beginPath(); ctx.moveTo(13 * s, -4.5 * s); ctx.lineTo(30 * s, -4.5 * s); ctx.stroke();
+      } else {
+        ctx.fillStyle = '#16a34a';
+        ctx.beginPath();
+        ctx.moveTo(6 * s, -3.2 * s);
+        ctx.quadraticCurveTo(11 * s, -7 * s, 16 * s, -7 * s);
+        ctx.lineTo(25 * s, -4 * s); ctx.lineTo(19 * s, -1 * s);
+        ctx.lineTo(27 * s, 2.5 * s); ctx.lineTo(18 * s, 6.5 * s);
+        ctx.quadraticCurveTo(11 * s, 7 * s, 6 * s, 3.2 * s);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
       }
+      ctx.restore();
     },
   });
 })();

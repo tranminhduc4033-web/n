@@ -64,7 +64,7 @@ Fighter.prototype.pickTarget = function(all) {
 Fighter.prototype.isAttackActive = function() {
   if (this.state !== 'ATTACK' || this.stun > 0 || this.absoluteStunTimer > 0 || this.dead || this.freezeTimer > 0 || this.netTimer > 0 || this.vineTimer > 0 || this.trappedBy || this.inCocoon || this.inIronMaiden || this.webSnaredTimer > 0 || this.pinnedWallTimer > 0) return false;
   const t = 1 - this.stateTimer / this.attackDur;
-  return ['wallAmbush', 'dropKick', 'obeseCrush', 'dkClaw', 'wolfClaw', 'bloodSpear', 'divinePierce', 'shoulderRam', 'sumoPush'].includes(this.attackType)
+  return ['dropKick', 'obeseCrush', 'dkClaw', 'wolfClaw', 'bloodSpear', 'divinePierce', 'shoulderRam', 'sumoPush'].includes(this.attackType)
     ? (t > 0.10 && t < 0.90) : (t > 0.16 && t < 0.74);
 };
 
@@ -105,7 +105,6 @@ Fighter.prototype.getAttackInfo = function() {
   if (this.attackType === 'launchUpper') return { mid: elbow, tip: hand, dmg: bd * 1.25, kb: 17, heavy: true, kind: 'launchUpper' };
   if (this.attackType === 'slap') return { mid: elbow, tip: hand, dmg: bd * 0.55 * gB, kb: 12.5 * gB, heavy: false, kind: 'slap' };
   if (this.attackType === 'trip') return { mid: knee, tip: foot, dmg: bd * 0.85 * gB, kb: 11, heavy: false, kind: 'trip' };
-  if (this.attackType === 'wallAmbush') return { mid: knee, tip: foot, dmg: bd * 1.95 * gB, kb: 20, heavy: true, kind: 'wallAmbush' };
   if (this.attackType === 'obeseCrush') return { mid: this.chest, tip: this.hip, dmg: bd * 1.85, kb: 18, heavy: true, kind: 'slam' };
   if (this.attackType === 'dropKick') return { mid: knee, tip: foot, dmg: bd * 1.35 * gB, kb: 18 * gB, heavy: true, kind: 'kick' };
   if (this.attackType === 'kick' || this.attackType === 'spinKick') {
@@ -142,7 +141,7 @@ Fighter.prototype.updateBloodGodAI = function(all, dt) {
         spawnPopup(o.head.x, o.head.y - 24, `HÚT CẠN +${Math.round(drain * 1.5)}`, '#fca5a5', 14);
       }
       for (const o of all) {
-        if (o === this || o.dead || this.bloodSiphonedFighters.has(o.id)) continue;
+        if (o === this || o.dead || Registry.isFriendly(this, o) || this.bloodSiphonedFighters.has(o.id)) continue;
         this.bloodSiphonedFighters.add(o.id);
         const limbs = ['lArm', 'rArm', 'lLeg', 'rLeg'].filter(k => o.parts[k].hp > 0);
         const vitals = ['torso', 'head'].filter(k => o.parts[k].hp > 0);
@@ -375,8 +374,8 @@ Fighter.prototype.updateEvilTentacles = function(all, dt) {
   }
 
   if (this.evilTentacleCd <= 0 && this.evilGrabs.length < 2) {
-    const candPets = Registry.getActivePets().filter(pt => !pt.dead && pt.owner !== this && !this.evilGrabs.some(g => g.target === pt) && dist(this.hip.x, this.hip.y, pt.x, pt.y) < 420);
-    const candDragons = dragons.filter(dr => !dr.dead && dr.owner !== this && !this.evilGrabs.some(g => g.target === dr) && dist(this.hip.x, this.hip.y, dr.x, dr.y) < 440);
+    const candPets = Registry.getActivePets().filter(pt => !pt.dead && pt.owner !== this && !Registry.isFriendly(this, pt.owner) && !this.evilGrabs.some(g => g.target === pt) && dist(this.hip.x, this.hip.y, pt.x, pt.y) < 420);
+    const candDragons = dragons.filter(dr => !dr.dead && dr.owner !== this && !Registry.isFriendly(this, dr.owner) && !this.evilGrabs.some(g => g.target === dr) && dist(this.hip.x, this.hip.y, dr.x, dr.y) < 440);
     const candFighters = all.filter(o => o !== this && !o.dead && !Registry.isFriendly(this, o) && !this.evilGrabs.some(g => g.target === o) && dist(this.hip.x, this.hip.y, o.hip.x, o.hip.y) < 430);
     if (candDragons.length && (Math.random() < 0.55 || !candFighters.length)) {
       const dr = candDragons[0]; this.evilTentacleCd = 2.6;
@@ -1085,7 +1084,7 @@ if ((koTimer <= 0 && !winnerText) || this.dead) {
       } else if (this.kingArmyCd <= 0 && !isGravityRoom && miniSoldiers.filter(m => m.owner === this).length === 0) {
         this.kingArmyCd = 19.0; spawnPopup(this.head.x, this.head.y - 30, '!!', '#fde047', 24);
         for (let k = 0; k < 5; k++) {
-          miniSoldiers.push({ owner: this, x: this.hip.x + rand(-85, 85), y: FLOOR - 24, hp: Math.max(12, this.totalMaxHp() * 0.15), maxHp: Math.max(12, this.totalMaxHp() * 0.15), dmg: Math.max(2, this.stat('damage') * 0.15), atkCd: rand(0.2, 0.6), swing: 0, life: 15.0, facing: this.facing, phase: rand(0, 6) });
+          miniSoldiers.push({ owner: this, x: this.hip.x + rand(-85, 85), y: FLOOR - 14, hp: Math.max(12, this.totalMaxHp() * 0.15), maxHp: Math.max(12, this.totalMaxHp() * 0.15), dmg: Math.max(2, this.stat('damage') * 0.15), atkCd: rand(0.2, 0.6), swing: 0, life: 15.0, facing: this.facing, phase: rand(0, 6) });
         }
       }
     }
@@ -1360,8 +1359,22 @@ if ((koTimer <= 0 && !winnerText) || this.dead) {
   // Aura Farming
   if (this.auraFarmTimer > 0) {
     this.auraFarmTimer -= dt;
+    if (this.auraWalkToWall) {
+      const wx = this.auraWallSide === -1 ? WALL_L + 16 * this.scale : WALL_R - 16 * this.scale;
+      const dxW = wx - this.hip.x;
+      if (Math.abs(dxW) > 14 * this.scale && this.auraFarmTimer > 1.8) {
+        this.facing = dxW >= 0 ? 1 : -1;
+        this.state = 'RUN';
+        addV(this.hip, this.facing * 1.15 * Math.min(3.0, this.stat('speed')), 0);
+        return;
+      }
+      this.auraWalkToWall = false;
+      this.auraX = wx;
+      this.facing = -this.auraWallSide;
+      this.state = 'IDLE';
+    }
     this.hip.x = this.auraX; this.hip.ox = this.auraX; this.chest.ox = this.chest.x;
-    if (Math.random() < 0.4) spawnParts(this.hip.x + rand(-30, 30), this.hip.y + rand(-40, 40), '#a855f7', 2, 3.5, 22, 3.2);
+    if (Math.random() < 0.4) spawnParts(this.hip.x + rand(-24, 24), this.hip.y + rand(-36, 36), '#a855f7', 2, 3.2, 20, 3);
     if (this.auraFarmTimer <= 0) {
       this.state = 'RUN';
       spawnRing(this.hip.x, this.hip.y, '#c084fc', 360, 10);
@@ -1642,7 +1655,7 @@ if ((koTimer <= 0 && !winnerText) || this.dead) {
   else this.stuckTimer = Math.max(0, this.stuckTimer - dt * 2);
   this.lastX = this.hip.x; this.lastY = this.hip.y;
 
-  if (!['WALL_CLIMB', 'DODGE', 'WALL_WAIT'].includes(this.state)) {
+  if (!['WALL_CLIMB', 'DODGE'].includes(this.state)) {
     if (opp.isInvisible() && !this.werewolfActive) {
       if (Math.random() < 0.03 && this.facingFlipCd <= 0) { this.facing = Math.random() < 0.5 ? -1 : 1; this.facingFlipCd = 0.28; }
     } else if (absDx > 20 && this.facingFlipCd <= 0) {
@@ -1713,11 +1726,9 @@ if ((koTimer <= 0 && !winnerText) || this.dead) {
   }
 
   if (this.stateTimer <= 0 && this.state === 'WALL_CLIMB') {
-    if (this.wallAmbushReady) { this.state = 'WALL_WAIT'; this.stateTimer = rand(0.32, 0.65); }
-    else this.launchFromWall(opp, false);
+    this.launchFromWall(opp, false);
     return;
   }
-  if (this.state === 'WALL_WAIT' && (d < 290 || this.stateTimer <= 0)) { this.launchFromWall(opp, true); return; }
   if (this.stateTimer <= 0 && ['DODGE', 'BLOCK', 'SHOELACE', 'TAUNT', 'BEAM', 'VAULT', 'SLIDE'].includes(this.state)) {
     if (this.state === 'VAULT') {
       this.facing = -(this.vaultDir || -this.facing);
@@ -1743,10 +1754,8 @@ if ((koTimer <= 0 && !winnerText) || this.dead) {
       return;
     }
     if (this.state === 'WALL_CLIMB' && this.stateTimer <= 0) {
-      if (this.wallAmbushReady) { this.state = 'WALL_WAIT'; this.stateTimer = rand(0.32, 0.65); return; }
       this.launchFromWall(opp, false); return;
     }
-    if (this.state === 'WALL_WAIT') { if (d < 290 || this.stateTimer <= 0) this.launchFromWall(opp, true); return; }
     if (['DODGE', 'BLOCK', 'SHOELACE', 'TAUNT', 'BEAM', 'VAULT', 'SLIDE'].includes(this.state)) {
       if (this.state === 'BEAM' && this.beamCharge > 0 && this.stateTimer < 0.25) { this.fireBeam(opp); this.beamCharge = 0; }
       if (this.stateTimer <= 0) {
@@ -1815,12 +1824,9 @@ if ((koTimer <= 0 && !winnerText) || this.dead) {
 
   if (this.personality === 'hyper' && grounded && this.jumpCooldown <= 0 && Math.random() < 0.028) this.jump(this.facing * 6, -11.5);
 
-  const lowHpBait = this.hp < this.totalMaxHp() * 0.45 && this.isSkillReady('wallAmbush');
-  if (nw !== 0 && !isWindmillMap && this.jumpCooldown <= 0 && (lowHpBait || this.skills.has('manSpider') || this.personality === 'hyper' || dy < -90 || Math.random() < 0.008)) {
+  if (nw !== 0 && !isWindmillMap && this.jumpCooldown <= 0 && this.skills.has('manSpider')) {
     this.state = 'WALL_CLIMB'; this.wallSide = nw;
-    this.wallAmbushReady = this.isSkillReady('wallAmbush') && (lowHpBait || Math.random() < 0.62);
-    if (this.wallAmbushReady) { this.useSkillCost('wallAmbush'); this.stateTimer = rand(0.50, 0.85); }
-    else this.stateTimer = rand(0.35, 0.60);
+    this.stateTimer = rand(0.35, 0.60);
     this.jumpCooldown = 1.2; return;
   }
 
@@ -1916,6 +1922,7 @@ Fighter.prototype.applyActiveRagdoll = function(all) {
   if (this.dead || this.freezeTimer > 0 || this.beingTkBy) return;
   const sm = clamp(1 / clamp(softness, 0.35, 2.2), 0.45, 2.0);
   const P = this.parts, s = this.scale, hx = this.hip.x, hy = this.hip.y, f = this.facing;
+  const legM = Math.max(P.lLeg.shrunk ? 0.55 : 1, P.rLeg.shrunk ? 0.55 : 1);
   const grounded = this.isGrounded(), sy = Math.min(FLOOR, getSurf(hx, hy));
   const targets = Array.isArray(all) ? all : fighters;
   let target = this._cachedTarget;
@@ -2222,11 +2229,15 @@ Fighter.prototype.applyActiveRagdoll = function(all) {
     return;
   }
 
-  if (grounded && !isGravityRoom && !this.isHovering && !this.isJetpackFlying && !(this.evilActive && this.evilLiftTimer > 0) && !['WALL_CLIMB', 'WALL_WAIT', 'ATTACK', 'DODGE', 'SHOELACE', 'VAULT', 'SLIDE'].includes(this.state) && this.auraFarmTimer <= 0) {
+  if (grounded && !isGravityRoom && !this.isHovering && !this.isJetpackFlying && !(this.evilActive && this.evilLiftTimer > 0) && !['WALL_CLIMB', 'ATTACK', 'DODGE', 'SHOELACE', 'VAULT', 'SLIDE'].includes(this.state) && this.auraFarmTimer <= 0) {
     const landingDip = (this.landSquatTimer || 0) > 0 ? Math.sin(Math.PI * 0.5 * (this.landSquatTimer / 0.16)) * 8 * s : 0;
     const crouch = (this.state === 'BLOCK' ? 3 * s : 0) + landingDip + (this.werewolfActive ? 5 * s : 0) + (oneLegOff ? Math.abs(Math.sin(this.phase)) * 12 * s : 0);
-    const standH = 55.5 * s + 3.5 / Math.max(0.5, sm);
-    pullY(this.hip, sy - this.rFoot.r - standH + crouch, Math.min(0.45, 0.42 * sm), 0.34);
+    const kHip = clamp(0.28 * sm, 0.16, 0.36);
+    const gCur = lowGravity ? 0.22 : 0.56;
+    const gravComp = clamp((gCur * 2.0) / kHip, 0, 9.5 * s);
+    const legStandScale = (P.lLeg.shrunk && P.rLeg.shrunk) ? 0.55 : ((P.lLeg.shrunk || P.rLeg.shrunk) ? 0.78 : 1);
+    const standH = (53.6 * legStandScale) * s + gravComp;
+    pullY(this.hip, sy - this.rFoot.r - standH + crouch, kHip, 0.30);
   }
 
   if (this.state === 'SHOELACE') {
@@ -2278,13 +2289,13 @@ Fighter.prototype.applyActiveRagdoll = function(all) {
     return;
   }
 
-  if (this.state === 'WALL_CLIMB' || this.state === 'WALL_WAIT') {
+  if (this.state === 'WALL_CLIMB') {
     const wallX = this.wallSide === -1 ? WALL_L + 18 * s : WALL_R - 18 * s;
-    const cs = this.state === 'WALL_WAIT' ? 0 : -6.2 * Math.max(0.5, this.stat('speed'));
+    const cs = -6.2 * Math.max(0.5, this.stat('speed'));
     pullW(this.hip, wallX, clamp(hy + cs, CEIL + 90 * s, FLOOR - 45 * s), 0.24, 0.28);
     pullRel(this.chest, this.hip, wallX - this.wallSide * 5 * s, hy - 33 * s, 0.22, 0.25, 0.2);
     pullRel(this.head, this.chest, this.chest.x - this.wallSide * 8 * s, this.chest.y - 21 * s, 0.22, 0.25, 0.15);
-    const cp = this.state === 'WALL_WAIT' ? 0 : this.phase * 1.9, wx = this.wallSide === -1 ? WALL_L + 5 : WALL_R - 5;
+    const cp = this.phase * 1.9, wx = this.wallSide === -1 ? WALL_L + 5 : WALL_R - 5;
     if (this.canUse('lArm')) pullW(this.lHand, wx, this.chest.y - 16 * s + Math.sin(cp) * 16 * s, 0.2, 0.25);
     if (this.canUse('rArm')) pullW(this.rHand, wx, this.chest.y - 16 * s + Math.sin(cp + Math.PI) * 16 * s, 0.2, 0.25);
     if (this.canUse('lLeg')) pullW(this.lFoot, wx, this.hip.y + 22 * s + Math.sin(cp + Math.PI) * 16 * s, 0.2, 0.25);
@@ -2307,12 +2318,21 @@ Fighter.prototype.applyActiveRagdoll = function(all) {
     return;
   }
   
-  const k = Math.min(0.24, 0.2 * sm), runSp = this.stat('speed');
-  if (this.auraFarmTimer > 0) {
-    pullRel(this.chest, this.hip, hx, hy - 34 * s, k * 1.3, 0.26, 0.55);
-    pullRel(this.head, this.chest, this.chest.x, this.chest.y - 22 * s, k * 1.2, 0.25, 0.45);
-    if (this.canUse('lArm')) pullRel(this.lHand, this.chest, this.chest.x + f * 12 * s, this.chest.y + 6 * s, k, 0.24, 0.2);
-    if (this.canUse('rArm')) pullRel(this.rHand, this.chest, this.chest.x - f * 12 * s, this.chest.y + 6 * s, k, 0.24, 0.2);
+  const k = Math.min(0.20, 0.16 * sm), runSp = this.stat('speed');
+  if (this.auraFarmTimer > 0 && !this.auraWalkToWall) {
+    const ws = this.auraWallSide || -1;
+    const wx = ws === -1 ? WALL_L + 2 : WALL_R - 2;
+    pullY(this.hip, sy - this.rFoot.r - 52 * s, 0.30, 0.30);
+    pullW(this.hip, wx - ws * 13 * s, this.hip.y, 0.28, 0.25);
+    pullRel(this.chest, this.hip, wx - ws * 5 * s, hy - 33 * s, 0.26, 0.26, 0.35);
+    pullRel(this.head, this.chest, this.chest.x - ws * 7 * s, this.chest.y - 20 * s, 0.24, 0.25, 0.3);
+    if (this.canUse('lLeg')) pullRel(this.lFoot, this.hip, hx - ws * 14 * s, sy - this.lFoot.r, 0.26, 0.24, 0.15);
+    if (this.canUse('rLeg')) {
+      pullRel(this.rKnee, this.hip, hx - ws * 14 * s, hy + 20 * s, 0.26, 0.24, 0.15);
+      pullW(this.rFoot, wx - ws * 4 * s, hy + 34 * s, 0.30, 0.24);
+    }
+    if (this.canUse('lArm')) pullRel(this.lHand, this.chest, hx - ws * 4 * s, hy - 4 * s, 0.24, 0.22, 0.12);
+    if (this.canUse('rArm')) pullRel(this.rHand, this.chest, hx - ws * 6 * s, hy - 6 * s, 0.24, 0.22, 0.12);
     return;
   }
   if (this.chargeTimer > 0) {
@@ -2330,16 +2350,17 @@ Fighter.prototype.applyActiveRagdoll = function(all) {
   const boneExt = (this.state === 'ATTACK' && extM > 1) ? extM : 1;
   const P_m = k => P[k].shrunk ? 0.55 : 1;
   const atkUseR = this.canUse('rArm');
-  const isLegAtk = this.state === 'ATTACK' && ['kick', 'spinKick', 'dropKick', 'trip', 'wallAmbush'].includes(this.attackType);
+  const isLegAtk = this.state === 'ATTACK' && ['kick', 'spinKick', 'dropKick', 'trip'].includes(this.attackType);
   const atkUseRF = this.canUse('rLeg');
   this.links[2][2] = 22 * s * P_m('lArm') * (this.state === 'ATTACK' && !isLegAtk && !atkUseR ? boneExt : 1);
   this.links[3][2] = 22 * s * P_m('lArm') * (this.state === 'ATTACK' && !isLegAtk && !atkUseR ? boneExt : 1);
-  this.links[4][2] = 22 * s * P_m('rArm') * (this.state === 'ATTACK' && !isLegAtk && atkUseR ? boneExt : 1);
-  this.links[5][2] = 22 * s * P_m('rArm') * (this.state === 'ATTACK' && !isLegAtk && atkUseR ? boneExt : 1);
-  this.links[6][2] = 28 * s * P_m('lLeg') * (isLegAtk && !atkUseRF ? boneExt : 1);
-  this.links[7][2] = 28 * s * P_m('lLeg') * (isLegAtk && !atkUseRF ? boneExt : 1);
-  this.links[8][2] = 28 * s * P_m('rLeg') * (isLegAtk && atkUseRF ? boneExt : 1);
-  this.links[9][2] = 28 * s * P_m('rLeg') * (isLegAtk && atkUseRF ? boneExt : 1);
+  const gExt = this.giantLimbTimer > 0 ? 1.32 : 1;
+  this.links[4][2] = 22 * s * P_m('rArm') * gExt * (this.state === 'ATTACK' && !isLegAtk && atkUseR ? boneExt : 1);
+  this.links[5][2] = 22 * s * P_m('rArm') * gExt * (this.state === 'ATTACK' && !isLegAtk && atkUseR ? boneExt : 1);
+  this.links[6][2] = 28 * s * P_m('lLeg') * gExt * (isLegAtk && !atkUseRF ? boneExt : 1);
+  this.links[7][2] = 28 * s * P_m('lLeg') * gExt * (isLegAtk && !atkUseRF ? boneExt : 1);
+  this.links[8][2] = 28 * s * P_m('rLeg') * gExt * (isLegAtk && atkUseRF ? boneExt : 1);
+  this.links[9][2] = 28 * s * P_m('rLeg') * gExt * (isLegAtk && atkUseRF ? boneExt : 1);
 
   if (this.state === 'RUN') {
     if (pickup) {
@@ -2355,22 +2376,26 @@ Fighter.prototype.applyActiveRagdoll = function(all) {
         }
       } else {
         const oppDx = Math.abs(opp.hip.x - hx), md = this.commitMode === 'RETREAT' ? -f : f;
-        // v13: Tôn trọng HOLD khi cầm vũ khí tầm xa
-        if (this.commitMode !== 'HOLD' && (this.commitMode === 'RETREAT' || oppDx > Math.max(22, 38 * s))) addV(this.hip, md * (grounded ? 1.18 : 0.45) * Math.min(4.5, runSp), 0);
+        if (this.commitMode !== 'HOLD' && (this.commitMode === 'RETREAT' || oppDx > Math.max(22, 38 * s))) {
+          const sp = Math.min(4.5, runSp);
+          addV(this.hip, md * (grounded ? 1.05 : 0.45) * sp, 0);
+          if (grounded && !oneLegOff) addV(this.chest, md * 0.26 * sp, 0);
+        }
         if (oneLegOff && grounded && this.commitMode !== 'HOLD' && Math.sin(this.phase) > 0.85 && oppDx > Math.max(22, 38 * s)) addV(this.hip, md * 2.5, -5.2);
       }
     }
     const mvThresh = Math.max(0.22, 0.9 * Math.min(1, s) * Math.min(1, runSp));
-    const mv = Math.abs(this.hip.x - this.hip.ox) > mvThresh, p = this.phase * (mv ? 1.2 : 0.25);
+    const mv = Math.abs(this.hip.x - this.hip.ox) > mvThresh, p = this.phase * (mv ? 1.15 : 0.35);
     const recovery = this.getupTimer > 0 ? clamp(1 - this.getupTimer / 0.38, 0, 1) : 1;
-    const lean = this.werewolfActive ? 14 : (this.isJetpackFlying || isGravityRoom ? 12 : (mv ? 5 : 2));
-    pullRel(this.chest, this.hip, hx + f * lean * s, hy - (this.werewolfActive ? 30 : (22 + 12 * recovery)) * s, k * 1.3, 0.26, 0.22);
-    pullRel(this.head, this.chest, this.chest.x + f * (this.werewolfActive ? 8 : (mv ? 2 : 1)) * s, this.chest.y - (14 + 8 * recovery) * s, k * 1.2, 0.25, 0.25);
-    const str = grounded && mv ? Math.min(22 * s, Math.abs(this.hip.x - this.hip.ox) * 3.4 + 7 * s) : 4 * s;
-    const lf = grounded && mv ? 10 * s : 0;
-    const footY = hy + 56 * s;
-    if (this.canUse('lLeg')) pullRel(this.lFoot, this.hip, hx + Math.sin(p) * str, footY - Math.max(0, Math.cos(p)) * lf, k * 1.05, 0.24, 0.1);
-    if (this.canUse('rLeg')) pullRel(this.rFoot, this.hip, hx + Math.sin(p + Math.PI) * str, footY - Math.max(0, Math.cos(p + Math.PI)) * lf, k * 1.05, 0.24, 0.1);
+    const lean = this.werewolfActive ? 14 : (this.isJetpackFlying || isGravityRoom ? 12 : (mv ? 6 : 2.5));
+    const torsoM = P.torso.shrunk ? 0.55 : 1, headM = P.head.shrunk ? 0.55 : 1;
+    pullRel(this.chest, this.hip, hx + f * lean * s, hy - (this.werewolfActive ? 30 : (22 + 12 * recovery)) * s * torsoM, k * 1.05, 0.22, 0.16);
+    pullRel(this.head, this.chest, this.chest.x + f * (this.werewolfActive ? 8 : (mv ? 2.5 : 1)) * s, this.chest.y - (14 + 8 * recovery) * s * headM, k * 0.98, 0.22, 0.16);
+    const str = grounded && mv ? Math.min(20 * s, Math.abs(this.hip.x - this.hip.ox) * 3.1 + 6 * s) : 3.5 * s;
+    const lf = grounded && mv ? 7.5 * s : 0;
+    const footY = (grounded && !isGravityRoom) ? (sy - this.lFoot.r) : (hy + 46 * s * legM);
+    if (this.canUse('lLeg')) pullRel(this.lFoot, this.hip, hx + Math.sin(p) * str, footY - Math.max(0, Math.cos(p)) * lf, k * 0.85, 0.20, 0.08);
+    if (this.canUse('rLeg')) pullRel(this.rFoot, this.hip, hx + Math.sin(p + Math.PI) * str, footY - Math.max(0, Math.cos(p + Math.PI)) * lf, k * 0.85, 0.20, 0.08);
     const sw = Math.sin(p) * 4 * s;
     let leftX = this.chest.x + f * 20 * s + sw, leftY = this.chest.y - (this.werewolfActive ? -6 : 4) * s;
     let rightX = this.chest.x + f * 28 * s - sw, rightY = this.chest.y + (this.werewolfActive ? 10 : 4) * s;
@@ -2384,11 +2409,17 @@ Fighter.prototype.applyActiveRagdoll = function(all) {
     else if (this.style === 'wingchun') { leftX = this.chest.x + f * 14 * s + sw; leftY = this.chest.y - 7 * s; rightX = this.chest.x + f * 22 * s - sw; rightY = this.chest.y - 1 * s; }
     else if (this.style === 'drunken') { leftX = this.chest.x - f * 8 * s + sw; leftY = this.chest.y + 8 * s; rightX = this.chest.x + f * 23 * s - sw; rightY = this.chest.y - 13 * s; }
     else if (this.style === 'wrestling') { leftX = this.chest.x + f * 24 * s + sw; leftY = this.chest.y + 2 * s; rightX = this.chest.x + f * 31 * s - sw; rightY = this.chest.y + 7 * s; }
-    else if (this.style === 'baji') { leftX = this.chest.x + f * 31 * s + sw; leftY = this.chest.y - 4 * s; rightX = this.chest.x - f * 10 * s - sw; rightY = this.chest.y - 11 * s; }
+    else if (this.style === 'baji') { leftX = this.chest.x + f * 25 * s + sw; leftY = this.chest.y - 4 * s; rightX = this.chest.x - f * 6 * s - sw; rightY = this.chest.y - 10 * s; }
     else if (this.style === 'ninjutsu') { leftX = this.chest.x - f * 10 * s + sw; leftY = this.chest.y - 9 * s; rightX = this.chest.x + f * 25 * s - sw; rightY = this.chest.y - 14 * s; }
     if (recovery < 1) { leftY += (1 - recovery) * 5 * s; rightY += (1 - recovery) * 5 * s; }
-    if (lArmOk) pullRel(this.lHand, this.chest, leftX, leftY, k * 0.8, 0.22, 0.15);
-    if (rArmOk) pullRel(this.rHand, this.chest, rightX, rightY, k * 0.8, 0.22, 0.15);
+    if (lArmOk) {
+      pullRel(this.lHand, this.chest, leftX, leftY, k * 0.72, 0.20, 0.10);
+      pullRel(this.lElbow, this.chest, (this.chest.x + leftX) * 0.5 - f * 3 * s, Math.max(this.chest.y, leftY) + 10 * s, k * 0.35, 0.18, 0.05);
+    }
+    if (rArmOk) {
+      pullRel(this.rHand, this.chest, rightX, rightY, k * 0.72, 0.20, 0.10);
+      pullRel(this.rElbow, this.chest, (this.chest.x + rightX) * 0.5 - f * 3 * s, Math.max(this.chest.y, rightY) + 10 * s, k * 0.35, 0.18, 0.05);
+    }
   } else if (this.state === 'BLOCK') {
     pullRel(this.chest, this.hip, hx - f * 4 * s, hy - 33 * s, k * 1.25, 0.26, 0.55);
     pullRel(this.head, this.chest, this.chest.x - f * 2 * s, this.chest.y - 20 * s, k * 1.15, 0.25, 0.45);
@@ -2443,10 +2474,11 @@ Fighter.prototype.applyActiveRagdoll = function(all) {
     const useR = this.canUse('rArm'), aH = useR ? this.rHand : this.lHand, offH = useR ? this.lHand : this.rHand;
     const aOk = useR ? rArmOk : lArmOk, offOk = useR ? lArmOk : rArmOk;
     const useRF = this.canUse('rLeg'), aF = useRF ? this.rFoot : this.lFoot, offF = useRF ? this.lFoot : this.rFoot;
+    const punchExt = Math.max(0.72, extM);
 
     if (['jab', 'slap', 'chargedPunch', 'dkClaw', 'wolfClaw', 'bloodSpear', 'divinePierce'].includes(this.attackType)) {
       const heavyWindup = this.getWeapon().heavy && t < 0.24;
-      const sw = heavyWindup ? -24 * Math.min(1, extM) : (t < 0.22 ? -14 * Math.min(1, extM) : (t < 0.7 ? 52 * extM : 16 * extM));
+      const sw = heavyWindup ? -24 * Math.min(1, punchExt) : (t < 0.22 ? -14 * Math.min(1, punchExt) : (t < 0.7 ? 52 * punchExt : 16 * punchExt));
       pullRel(this.chest, this.hip, hx + f * 11 * s, hy - 33 * s, k * 1.2, 0.24, 0.5);
       pullRel(this.head, this.chest, this.chest.x + f * 5 * s, this.chest.y - 21 * s, k * 1.1, 0.24, 0.4);
       if (aOk) pullRel(aH, this.chest, this.chest.x + f * sw * s, this.chest.y + (heavyWindup ? -19 : (this.attackType === 'slap' ? -16 : -4 + this.attackAimOff)) * s, k * 1.65, 0.26, 0.25);
@@ -2473,15 +2505,29 @@ Fighter.prototype.applyActiveRagdoll = function(all) {
       pullRel(this.chest, this.hip, hx - f * 14 * s, hy - 31 * s, k * 1.2, 0.24, 0.45);
       pullRel(aF, this.hip, hx + f * (t < 0.24 ? -8 * Math.min(1, extM) : 52 * extM) * s, hy + (-14 + this.attackAimOff * 0.4) * s, k * 1.55, 0.26, 0.3);
       pullRel(offF, this.hip, hx - f * 8 * s, hy + 52 * s, k, 0.22, 0.3);
-    } else if (this.attackType === 'dropKick' || this.attackType === 'wallAmbush') {
+    } else if (this.attackType === 'dropKick') {
       pullRel(this.chest, this.hip, hx - f * 26 * s, hy - 8 * s, k * 1.25, 0.24, 0.45);
       pullRel(aF, this.hip, hx + f * 50 * s * extM, hy + 6 * s, k * 1.55, 0.26, 0.3);
       pullRel(offF, this.hip, hx + f * 36 * s, hy + 18 * s, k * 1.4, 0.24, 0.25);
+    } else if (this.attackType === 'shoulderRam') {
+      const leanFwd = t < 0.22 ? -10 : 26;
+      pullRel(this.chest, this.hip, hx + f * leanFwd * s, hy - 30 * s, k * 1.45, 0.24, 0.30);
+      pullRel(this.head, this.chest, this.chest.x + f * 6 * s, this.chest.y - 19 * s, k * 1.2, 0.22, 0.20);
+      if (aOk) pullRel(aH, this.chest, this.chest.x + f * 6 * s, this.chest.y + 8 * s, k * 1.2, 0.22, 0.12);
+      if (offOk) pullRel(offH, this.chest, this.chest.x - f * 14 * s, this.chest.y + 4 * s, k * 0.95, 0.20, 0.10);
+      if (this.canUse('lLeg')) pullRel(this.lFoot, this.hip, hx - f * 18 * s, sy - this.lFoot.r, k * 1.0, 0.22, 0.10);
+      if (this.canUse('rLeg')) pullRel(this.rFoot, this.hip, hx + f * 14 * s, sy - this.rFoot.r, k * 1.0, 0.22, 0.10);
+    } else if (this.attackType === 'sumoPush') {
+      const thrust = t < 0.22 ? -8 : (t < 0.72 ? 42 * punchExt : 16 * punchExt);
+      pullRel(this.chest, this.hip, hx + f * 12 * s, hy - 31 * s, k * 1.3, 0.24, 0.28);
+      pullRel(this.head, this.chest, this.chest.x + f * 4 * s, this.chest.y - 20 * s, k * 1.15, 0.22, 0.18);
+      if (aOk) pullRel(aH, this.chest, this.chest.x + f * thrust * s, this.chest.y - 2 * s, k * 1.35, 0.22, 0.15);
+      if (offOk) pullRel(offH, this.chest, this.chest.x + f * (thrust - 6) * s, this.chest.y + 5 * s, k * 1.25, 0.22, 0.15);
     } else if (this.attackType === 'obeseCrush') {
       pullRel(this.chest, this.hip, hx + f * 10 * s, hy - 26 * s, k * 1.2, 0.24, 0.45);
       if (grounded && t > 0.28) {
         spawnRing(hx, FLOOR, this.accent, 115, 6); spawnParts(hx, FLOOR - 4, this.accent, 16, 9, 24, 3.8); shake = Math.max(shake, 13);
-        for (const o of (all || fighters)) if (o !== this && !o.dead && dist(hx, hy, o.hip.x, o.hip.y) < 130 * s) dealDamage(this, o, this.stat('damage') * 1.65, o.hip.x, o.hip.y, Math.sign(o.hip.x - hx) * 12, -8, true, 'hit', 'BẸP!', 'torso', true);
+        for (const o of (all || fighters)) if (o !== this && !o.dead && !Registry.isFriendly(this, o) && dist(hx, hy, o.hip.x, o.hip.y) < 130 * s) dealDamage(this, o, this.stat('damage') * 1.65, o.hip.x, o.hip.y, Math.sign(o.hip.x - hx) * 12, -8, true, 'hit', 'BẸP!', 'torso', true);
         this.state = 'RUN'; this.stateTimer = 0;
       }
     }
@@ -2490,9 +2536,13 @@ Fighter.prototype.applyActiveRagdoll = function(all) {
 
 Fighter.prototype.stepPhysics = function(grav) {
   if (this.freezeTimer > 0) {
-    const vx = (this.hip.x - this.hip.ox) * 0.96, vy = (this.hip.y - this.hip.oy) * 0.96;
-    for (const n of this.nodes) { n.ox = n.x - vx; n.oy = n.y - vy; n.x += vx; n.y += vy + (isGravityRoom ? 0 : grav); }
-    for (let i = 0; i < 6; i++) {
+    for (const n of this.nodes) {
+      const vx = clamp((n.x - n.ox) * 0.86, -12, 12);
+      const vy = clamp((n.y - n.oy) * 0.90, -14, 16);
+      n.ox = n.x; n.oy = n.y;
+      n.x += vx; n.y += vy + (isGravityRoom ? 0 : grav);
+    }
+    for (let i = 0; i < 7; i++) {
       for (const [a, b, l] of this.links) solveLink(a, b, l, 0.98);
       for (const n of this.nodes) resolveBox(n);
     }
@@ -2878,6 +2928,12 @@ function updateV10Objects(dt, grav) {
       }
     }
     for (const dr of dragons) if (!dr.dead && dr.owner !== bf.owner && !Registry.isFriendly(bf.owner, dr.owner) && !bf.hitSet.has('dr' + dr.id) && dist(bf.x, bf.y, dr.x, dr.y) < bf.r + 56) { bf.hitSet.add('dr' + dr.id); dr.takeDamage(bf.owner.stat('damage') * 2.5, bf.owner, bf.x, bf.y, true); }
+    for (const pt of Registry.getActivePets()) {
+      if (!pt.dead && pt.owner !== bf.owner && !Registry.isFriendly(bf.owner, pt.owner) && !bf.hitSet.has('pt' + pt.id) && dist(bf.x, bf.y, pt.x, pt.y) < bf.r + (pt.hitR || 56) && typeof pt.takeDamage === 'function') {
+        bf.hitSet.add('pt' + pt.id);
+        pt.takeDamage(bf.owner.stat('damage') * 2.5, bf.owner, bf.x, bf.y, true);
+      }
+    }
     if (bf.life <= 0 || bf.x < WALL_L - 80 || bf.x > WALL_R + 80) bloodFists.splice(i, 1);
   }
   for (let i = bloodFeet.length - 1; i >= 0; i--) {
@@ -2898,6 +2954,11 @@ function updateV10Objects(dt, grav) {
         spawnRing(bft.x, sy - 4, '#dc2626', 180, 10); spawnParts(bft.x, sy - 10, '#991b1b', 28, 13, 28, 6);
         for (const f of fighters) if (f !== bft.owner && !Registry.isFriendly(bft.owner, f) && !f.dead && Math.abs(f.hip.x - bft.x) < 128 && f.hip.y > sy - 200) dealDamage(bft.owner, f, bft.owner.stat('damage') * 2.6, f.chest.x, f.chest.y, (f.hip.x >= bft.x ? 1 : -1) * 18, -16, true, 'hit', 'CỰ CƯỚC MÁU!', 'torso', true, false, true, false, false, false, true);
         for (const dr of dragons) if (!dr.dead && dr.owner !== bft.owner && !Registry.isFriendly(bft.owner, dr.owner) && Math.abs(dr.x - bft.x) < 145 && dr.y > sy - 220) dr.takeDamage(bft.owner.stat('damage') * 2.6, bft.owner, dr.x, dr.y, true);
+        for (const pt of Registry.getActivePets()) {
+          if (!pt.dead && pt.owner !== bft.owner && !Registry.isFriendly(bft.owner, pt.owner) && Math.abs(pt.x - bft.x) < 145 + (pt.hitR || 0) && pt.y > sy - 220 && typeof pt.takeDamage === 'function') {
+            pt.takeDamage(bft.owner.stat('damage') * 2.6, bft.owner, pt.x, pt.y, true);
+          }
+        }
       }
     }
     if (bft.life <= 0 || bft.y > H + 120) bloodFeet.splice(i, 1);
@@ -2915,6 +2976,13 @@ function updateV10Objects(dt, grav) {
       }
     }
     if (!rm) for (const dr of dragons) if (!dr.dead && dr.owner !== bn.owner && !Registry.isFriendly(bn.owner, dr.owner) && dist(bn.x, bn.y, dr.x, dr.y) < 58) { dr.takeDamage(bn.dmg || Math.max(85, dr.maxHp * 0.14), bn.owner, bn.x, bn.y, true); rm = true; break; }
+    if (!rm) for (const pt of Registry.getActivePets()) {
+      if (!pt.dead && pt.owner !== bn.owner && !Registry.isFriendly(bn.owner, pt.owner) && dist(bn.x, bn.y, pt.x, pt.y) < (pt.hitR || 58) && typeof pt.takeDamage === 'function') {
+        pt.takeDamage(bn.dmg || Math.max(85, pt.maxHp * 0.14), bn.owner, bn.x, bn.y, true);
+        rm = true;
+        break;
+      }
+    }
     if (rm) bloodNeedles.splice(i, 1);
   }
 
@@ -3129,7 +3197,7 @@ function updateWorld(dt, grav) {
     if (isGravityRoom && sn.y > H + 20) { snakes.splice(i, 1); continue; }
     const sy = getSurf(sn.x, sn.y); if (sn.y > sy - 5) { sn.y = sy - 5; sn.vy = 0; }
     if (!isWindmillMap) sn.x = clamp(sn.x, WALL_L + 10, WALL_R - 10);
-    let nearest = null, nd = 9999; for (const f of fighters) if (!f.dead) { const d = dist(sn.x, sn.y, f.hip.x, f.hip.y); if (d < nd) { nd = d; nearest = f; } }
+    let nearest = null, nd = 9999; for (const f of fighters) if (!f.dead && !Registry.isFriendly(sn.owner, f)) { const d = dist(sn.x, sn.y, f.hip.x, f.hip.y); if (d < nd) { nd = d; nearest = f; } }
     if (nearest) { const dir = Math.sign(nearest.hip.x - sn.x) || 1; sn.x += dir * 3.1; sn.vx = dir * 0.6; if (nd < 34 && sn.biteCd <= 0) { sn.biteCd = 0.75; dealDamage(null, nearest, sn.dmg, sn.x, sn.y, dir * 3, -2, false, 'hit', 'CẮN!', 'lLeg', true); } }
     if (sn.life <= 0 || sn.y > H + 40) snakes.splice(i, 1);
   }
@@ -3155,11 +3223,15 @@ function updateWorld(dt, grav) {
         sp.healTimer += 1.0;
         const amt = sp.owner.totalMaxHp() * 0.05;
         sp.owner.healHp(amt, false);
-        spawnParts(sp.x, FLOOR - sp.h * 0.5, '#fde047', 6, 4, 18, 3);
+        healBeams.push({ x1: sp.x, y1: sp.y - sp.h * 0.72, x2: sp.owner.chest.x, y2: sp.owner.chest.y, life: 0.34, maxLife: 0.34 });
         spawnPopup(sp.owner.head.x, sp.owner.head.y - 24, `+5% HP`, '#4ade80', 11);
       }
     }
     if (sp.life <= 0) stonePillars.splice(i, 1);
+  }
+  for (let i = healBeams.length - 1; i >= 0; i--) {
+    healBeams[i].life -= dt;
+    if (healBeams[i].life <= 0) healBeams.splice(i, 1);
   }
 
   for (let i = vines.length - 1; i >= 0; i--) {
@@ -3189,6 +3261,7 @@ function updateWorld(dt, grav) {
   }
   for (let i = miniSoldiers.length - 1; i >= 0; i--) {
     const m = miniSoldiers[i]; m.life -= dt; m.atkCd -= dt; m.swing = Math.max(0, m.swing - dt * 4); m.phase += dt * 14;
+    if (!isGravityRoom && !isVoidMap) m.y = FLOOR - 14;
     if (isGravityRoom) { m.y += 7; if (m.y > H + 30) { miniSoldiers.splice(i, 1); continue; } }
     if (m.life <= 0 || m.hp <= 0 || m.owner.dead) { spawnParts(m.x, m.y - 10, '#fbbf24', 6, 5, 16, 3); miniSoldiers.splice(i, 1); continue; }
     const opp = fighters.find(f => f !== m.owner && !f.dead && !Registry.isFriendly(m.owner, f)); if (!opp) continue;
@@ -3253,11 +3326,16 @@ function updateWorld(dt, grav) {
         addDecal(nukeBomb.x, FLOOR - 2, 'scorch', 120); spawnRing(nukeBomb.x, FLOOR - 20, '#fde047', 420, 18);
         spawnParts(nukeBomb.x, FLOOR - 30, '#f97316', 70, 18, 55, 7); spawnPopup(W / 2, H / 2 - 40, 'BOOM ☢', '#fef08a', 42);
         for (const f of fighters) {
-          if (!f.dead && f.invulnTimer <= 0 && !f.godActive && f.shieldTimer <= 0) {
+          const immune = f.invulnTimer > 0 || (f.godActive && f.godInvulnPhase) || (f.trueGodActive && f.trueGodInvulnPhase) || f.shieldTimer > 0;
+          if (!f.dead && !immune) {
+            f.lastAttackerId = nukeBomb.owner ? nukeBomb.owner.id : -1;
             f.parts.torso.hp = 0; f.pixelHp = 0; f.hp = 0; f.blackBlood = 0; checkDeathOrAnime(f);
           }
         }
-        for (const dr of dragons) if (!dr.dead) dr.takeDamage(99999, null, dr.x, dr.y, true);
+        for (const dr of dragons) if (!dr.dead) dr.takeDamage(99999, nukeBomb.owner, dr.x, dr.y, true);
+        for (const p of Registry.getActivePets()) {
+          if (!p.dead && typeof p.takeDamage === 'function') p.takeDamage(99999, nukeBomb.owner, p.x, p.y, true);
+        }
         nukeBomb = null;
       }
     }
@@ -3346,7 +3424,7 @@ function updateWorld(dt, grav) {
       const surf = getSurf(pr.x, pr.y - pr.vy);
       const hitFloor = !isGravityRoom && surf <= FLOOR + 12 && pr.y >= surf - 4;
       const hw = (!isWindmillMap && (pr.x < WALL_L || pr.x > WALL_R)) || hitFloor;
-      let rm = pr.life <= 0 || hw || pr.y > H + 80 || pr.x < -120 || pr.x > W + 120 || (pr.y < CEIL && pr.kind !== 'godWeapon' && pr.kind !== 'meteor');
+      let rm = pr.life <= 0 || hw || pr.y > H + 80 || pr.x < WALL_L - 120 || pr.x > WALL_R + 120 || (pr.y < CEIL && pr.kind !== 'godWeapon' && pr.kind !== 'meteor');
 
       if (pr.kind === 'darkOrb' && (hitFloor || hw)) { spawnDarkDome(pr.x, Math.min(pr.y, surf), pr.owner); projectiles.splice(i, 1); continue; }
       if (pr.kind === 'dragonMeteor' && (hitFloor || hw)) {
@@ -3372,7 +3450,7 @@ function updateWorld(dt, grav) {
         }
         if (!hitDragon) {
           for (const pt of Registry.getActivePets()) {
-            if (!pt.dead && pt.owner !== pr.owner && !Registry.isFriendly(pr.owner, pt.owner) && (dist(pr.x, pr.y, pt.x, pt.y) < 68 + pr.r || dist(pr.x, pr.y, pt.headX, pt.headY) < 42 + pr.r)) {
+            if (!pt.dead && pt.owner !== pr.owner && !Registry.isFriendly(pr.owner, pt.owner) && (dist(pr.x, pr.y, pt.x, pt.y) < (pt.hitR || 68) + pr.r || dist(pr.x, pr.y, pt.headX, pt.headY) < 42 + pr.r)) {
               if (pr.kind === 'darkOrb') spawnDarkDome(pt.x, pt.y, pr.owner);
               else if (pr.kind === 'divineArrow' && typeof pt.takeDamage === 'function') pt.takeDamage(pt.maxHp * (pr.isCritArrow ? 0.10 : 0.05), pr.owner, pr.x, pr.y, true);
               else if (pr.kind === 'rocket' || pr.kind === 'fireball' || pr.kind === 'meteor' || pr.kind === 'dragonMeteor') explodeAt(pr.x, pr.y, pr.owner, 115, pr.dmg, 14, pr.color, pr.kind !== 'dragonMeteor' || pr.elem === 'fire');
@@ -3467,7 +3545,7 @@ function updateWorld(dt, grav) {
   for (let i = blackholes.length - 1; i >= 0; i--) {
     const bh = blackholes[i]; bh.life -= dt; bh.r = 22 + Math.sin(simTime * 22) * 6;
     const pullObj = (x, y, strength) => { const dx = bh.x - x, dy = bh.y - y, d = Math.hypot(dx, dy) || 1; return [(dx / d) * strength, (dy / d) * strength]; };
-    for (const f of fighters) if (!f.dead && !f.ridingDragon) { const [px, py] = pullObj(f.hip.x, f.hip.y, 1.55); for (const n of f.nodes) addV(n, px, py); if (!isGodLike(f)) f.stun = Math.max(f.stun, 0.12); }
+    for (const f of fighters) if (!f.dead && !f.ridingDragon && !Registry.isFriendly(bh.owner, f)) { const [px, py] = pullObj(f.hip.x, f.hip.y, 1.55); for (const n of f.nodes) addV(n, px, py); if (!isGodLike(f)) f.stun = Math.max(f.stun, 0.12); }
     for (const dw of droppedWeapons) { const [px, py] = pullObj(dw.x, dw.y, 1.6); dw.vx += px; dw.vy += py; dw.vrot += 0.04; }
     for (const h of hazards) { const [px, py] = pullObj(h.x, h.y, 1.5); h.x += px * 3; h.y += py * 3; }
     for (const pr of projectiles) { const [px, py] = pullObj(pr.x, pr.y, 1.4); pr.vx += px; pr.vy += py; }
@@ -3483,7 +3561,7 @@ function updateWorld(dt, grav) {
     if (!tn.fire) {
       if (hazards.some(h => h.kind === 'firePuddle' && Math.abs(h.x - tn.x) < 75)) { tn.fire = true; spawnPopup(tn.x, tn.y - 90, 'LỐC LỬA!!', '#fb923c', 17); }
     }
-    for (const f of fighters) if (f !== tn.owner && !f.dead && !f.ridingDragon && Math.abs(f.hip.x - tn.x) < 82) {
+    for (const f of fighters) if (f !== tn.owner && !f.dead && !f.ridingDragon && !Registry.isFriendly(tn.owner, f) && Math.abs(f.hip.x - tn.x) < 82) {
       if (f.burnTimer > 0 && !tn.fire) { tn.fire = true; spawnPopup(tn.x, tn.y - 90, 'LỐC LỬA!!', '#fb923c', 17); }
       for (const n of f.nodes) addV(n, rand(-2.2, 2.2), -1.85);
       if (!isGodLike(f)) f.stun = Math.max(f.stun, 0.12);

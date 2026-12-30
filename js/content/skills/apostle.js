@@ -60,25 +60,6 @@
             dragons.every(d => d.dead || ownerOk(d.owner))) checkWinner();
       }
     },
-    onDrawWorld(ctx) {
-      const apostles = fighters.filter(f => !f.dead && f.skills && f.skills.has('apostle'));
-      const gods = fighters.filter(f => !f.dead && isGodLike(f));
-      if (!apostles.length || !gods.length) return;
-      ctx.save();
-      ctx.strokeStyle = 'rgba(254,240,138,.42)';
-      ctx.lineWidth = 2.4;
-      ctx.setLineDash([8, 6]);
-      for (const ap of apostles) {
-        for (const g of gods) {
-          ctx.beginPath();
-          ctx.moveTo(ap.chest.x, ap.chest.y);
-          ctx.lineTo(g.chest.x, g.chest.y);
-          ctx.stroke();
-        }
-      }
-      ctx.setLineDash([]);
-      ctx.restore();
-    },
     onDrawFighter(ctx, f) {
       if (!f.skills.has('apostle') || f.dead || f.voidDead) return;
       ctx.save();

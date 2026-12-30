@@ -19,8 +19,8 @@
     dmgRed: 0.12,
     spdPen: 0,
     atkSpdPen: 0,
-    color: '#bae6fd',
-    acc: '#ffffff',
+    color: 'rgba(186,230,253,0.28)',
+    acc: '#e0f2fe',
     getPowerScore(cfg) {
       let c = 0;
       for (const pk of PART_KEYS) if (cfg.armors && cfg.armors[pk] === 'glassArmor') c++;
@@ -54,12 +54,28 @@
     onDrawFighter(ctx, f) {
       if (f.voidDead || f.pixelTimer > 0 || !countGlass(f)) return;
       ctx.save();
-      ctx.strokeStyle = 'rgba(255,255,255,.85)';
-      ctx.lineWidth = 1.8 * f.scale;
-      ctx.beginPath();
-      ctx.moveTo(f.chest.x - 6 * f.scale, f.chest.y - 2 * f.scale);
-      ctx.lineTo(f.chest.x + 4 * f.scale, f.chest.y + 8 * f.scale);
-      ctx.stroke();
+      const s = f.scale, e = f.eatenParts || {};
+      ctx.strokeStyle = 'rgba(255,255,255,.82)';
+      ctx.lineWidth = 1.6 * s;
+      const shine = (x1, y1, x2, y2) => {
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      };
+      if (f.armor.torso.id === 'glassArmor' && f.armor.torso.dur > 0 && f.armor.torso.assembled && !e.torso) {
+        shine(f.chest.x - 5 * s, f.chest.y - 7 * s, f.chest.x + 4 * s, f.chest.y + 2 * s);
+        shine(f.chest.x + 2 * s, f.chest.y + 5 * s, f.chest.x + 7 * s, f.chest.y + 10 * s);
+      }
+      if (f.armor.head.id === 'glassArmor' && f.armor.head.dur > 0 && f.armor.head.assembled && !e.head) {
+        shine(f.head.x - 4 * s, f.head.y - 4 * s, f.head.x + 2 * s, f.head.y + 2 * s);
+      }
+      for (const [pk, a, b] of [['lArm', f.lElbow, f.lHand], ['rArm', f.rElbow, f.rHand], ['lLeg', f.lKnee, f.lFoot], ['rLeg', f.rKnee, f.rFoot]]) {
+        const ar = f.armor[pk];
+        if (ar.id !== 'glassArmor' || ar.dur <= 0 || !ar.assembled || e[pk]) continue;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        shine(a.x + dx * 0.42 - dy * 0.08, a.y + dy * 0.42 + dx * 0.08, a.x + dx * 0.68 - dy * 0.08, a.y + dy * 0.68 + dx * 0.08);
+      }
       ctx.restore();
     },
   });

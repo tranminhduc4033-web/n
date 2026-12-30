@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Stickman Ragdoll Arena v13 — True God, Defy Heaven & MVP Stats</title>
+<title>STICKVERSE</title>
 <style>
   /* [FIX ĐỒNG BỘ MÀU THANH CUỘN & MENU DROPDOWN] */
   html, body, select, input, textarea { color-scheme: dark; }
@@ -342,6 +342,7 @@
 
   .menu-box {
     width: min(1340px, 100%);
+    height: min(690px, 92vh);
     max-height: 94vh;
     background: #0d1421;
     border: 1px solid rgba(148, 163, 184, 0.25);
@@ -713,6 +714,103 @@
     .start-brand { align-items: center; text-align: center; }
     .start-ver { align-self: center; }
   }
+  .menu-header {
+    padding: 7px 12px;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .mh-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .mh-burger {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    border-radius: 8px;
+    flex: 0 0 auto;
+  }
+  .menu-title {
+    font-size: 15px;
+    font-weight: 900;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .mh-mode-tag {
+    color: #7dd3fc;
+    font-weight: 800;
+    font-size: 13px;
+  }
+  .mh-mode-tag.tower { color: #fde047; }
+  .mh-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+  }
+  .mh-right select { max-width: 132px; }
+
+  .mh-drawer {
+    position: fixed;
+    width: min(350px, calc(100vw - 20px));
+    max-height: min(74vh, 460px);
+    overflow-y: auto;
+    background: rgba(11, 18, 32, 0.98);
+    border: 1px solid rgba(148, 163, 184, 0.36);
+    border-radius: 12px;
+    padding: 10px;
+    z-index: 95;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(10px);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .mh-drawer.hidden { display: none; }
+  .mhd-sec { display: flex; flex-direction: column; gap: 6px; }
+  .mhd-lbl {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .mhd-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mhd-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    align-items: center;
+  }
+  .mhd-grid label.ctrl { justify-content: space-between; }
+  .mhd-grid select { max-width: 118px; }
+
+  @media (max-width: 680px) {
+    .menu-overlay { padding: 4px; }
+    .menu-box { height: 96vh; max-height: 98vh; border-radius: 10px; }
+    .menu-header { padding: 6px 8px; }
+    .menu-title { font-size: 13.5px; }
+    .mh-mode-tag { font-size: 11.5px; }
+    .mh-right select { max-width: 104px; font-size: 11px; }
+    .menu-body { padding: 6px; }
+    .menu-footer { padding: 6px 10px; }
+  }
+  @media (pointer: coarse) {
+    .mh-burger { width: 38px; height: 38px; }
+    .mui-tab { padding: 7px 4px; font-size: 11.5px; }
+    .mui-chip { padding: 6px 10px; font-size: 11.5px; }
+    .mini-btn { padding: 5px 8px; font-size: 11px; }
+    .swatch { width: 20px; height: 20px; }
+  }
 </style>
 </head>
 <body>
@@ -773,8 +871,7 @@
 <div class="start-overlay" id="startOverlay">
   <div class="start-panel">
     <div class="start-brand">
-      <span class="start-ver">STICKMAN PHYSICS · v13</span>
-      <div class="start-title">STICKMAN<br>RAGDOLL ARENA</div>
+      <div class="start-title">STICKVERSE</div>
       <div class="start-sub">Đấu trường ragdoll hỗn chiến · Tùy biến võ công &amp; thần binh</div>
     </div>
 
@@ -813,33 +910,61 @@
 
   <div class="menu-box">
     <div class="menu-header">
-      <div class="menu-title">STICKMAN RAGDOLL ARENA v13 — True God; Defy Heaven</div>
-      <div class="menu-globals">
-        <label class="ctrl">Số người:
-          <select id="selCount">
-            <option value="2" selected>2 (1v1)</option>
-            <option value="3">3 (Hỗn chiến)</option>
-            <option value="4">4 (Hỗn chiến)</option>
-          </select>
-        </label>
-        <label class="ctrl">Sân:
-          <select id="selMap">
-            <option value="standard">Chuẩn</option>
-            <option value="empty">Trống</option>
-            <option value="fan">Quạt gió</option>
-            <option value="lava">Dung nham</option>
-            <option value="narrow">Hộp hẹp</option>
-            <option value="ultraNarrow">Siêu hẹp</option>
-            <option value="pillars">Tháp cột</option>
-            <option value="gravityRoom">Phòng Trọng Lực</option>
-            <option value="destructible">Phá Hủy (Hư Vô)</option>
-            <option value="windmill">Cối Xay Gió (Hư Vô)</option>
-            <option value="wide">Map Rộng (3× · Thành Cổ)</option>
-          </select>
-        </label>
-        <label class="ctrl"><input id="chkDrops" type="checkbox" checked /> Rơi vũ khí</label>
-        <label class="ctrl"><input id="chkAutoRematch" type="checkbox" checked /> Tự đấu lại</label>
-        <button id="btnMenuRandAll" class="random-btn">🎲 Random tất cả</button>
+      <div class="mh-left">
+        <button id="btnMenuDrawer" class="mh-burger" title="Menu chế độ &amp; cài đặt" aria-label="Menu">☰</button>
+        <div class="menu-title">STICKVERSE <span class="mh-mode-tag" id="menuModeTag">· Xưởng Tướng</span></div>
+      </div>
+      <div class="mh-right" id="menuQuickActions"></div>
+    </div>
+
+    <div class="mh-drawer hidden" id="menuDrawer">
+      <div class="mhd-sec">
+        <div class="mhd-lbl">Chế độ</div>
+        <div class="mhd-row">
+          <button id="mdBtnHome">🏠 Trang Đầu</button>
+          <button id="mdBtnDev" class="mui-mode-btn on">🛠️ Xưởng Tướng</button>
+          <button id="mdBtnTower" class="mui-mode-btn tower">🗼 Leo Tháp</button>
+        </div>
+      </div>
+      <div class="mhd-sec">
+        <div class="mhd-lbl">Thiết lập trận</div>
+        <div class="mhd-grid">
+          <label class="ctrl" id="lblSelCount">Số người:
+            <select id="selCount">
+              <option value="2" selected>2 (1v1)</option>
+              <option value="3">3 (Hỗn chiến)</option>
+              <option value="4">4 (Hỗn chiến)</option>
+            </select>
+          </label>
+          <label class="ctrl">Sân:
+            <select id="selMap">
+              <option value="standard">Chuẩn</option>
+              <option value="empty">Trống</option>
+              <option value="fan">Quạt gió</option>
+              <option value="lava">Dung nham</option>
+              <option value="narrow">Hộp hẹp</option>
+              <option value="ultraNarrow">Siêu hẹp</option>
+              <option value="pillars">Tháp cột</option>
+              <option value="gravityRoom">Phòng Trọng Lực</option>
+              <option value="destructible">Phá Hủy</option>
+              <option value="windmill">Cối Xay Gió</option>
+              <option value="wide15">Dài 1.5×</option>
+              <option value="wide">Thành Cổ</option>
+              <option value="bossArena">Sân Boss</option>
+            </select>
+          </label>
+          <label class="ctrl"><input id="chkDrops" type="checkbox" checked /> Rơi vũ khí</label>
+          <label class="ctrl"><input id="chkAutoRematch" type="checkbox" checked /> Tự đấu lại</label>
+          <label class="ctrl" id="lblBossToggle"><input id="chkBoss" type="checkbox" checked /> Xuất hiện Boss</label>
+        </div>
+      </div>
+      <div class="mhd-sec" id="mdDevTools">
+        <div class="mhd-lbl">Công cụ Xưởng</div>
+        <div class="mhd-row">
+          <button id="btnMenuRandAll" class="random-btn">🎲 Random tất cả</button>
+          <button id="mdBtnPts">⚙️ Chỉnh Điểm</button>
+          <button id="mdBtnFloorTools">🔧 Sửa Tháp</button>
+        </div>
       </div>
     </div>
 
@@ -944,6 +1069,7 @@
 <script src="js/modes/tower/tower_floors.js"></script>
 <script src="js/modes/tower/tower.js"></script>
 <script src="js/modes/tabs/tabs.js"></script>
+<script src="js/content/bosses/tentacle_egg_boss.js"></script>
 <script src="js/ui/menu_ui.js"></script>
 <script src="js/core/main.js"></script>
 </body>

@@ -1,10 +1,11 @@
 'use strict';
 
 // ================================================================
-// SKILL: KHỦNG BỐ (Zoom cam · Mở cặp đặt bom 30s + xả súng · Hết 30s: BOM GIẢ!)
+// SKILL: KHỦNG BỐ (Zoom cam · Mở cặp đặt bom 20s + xả súng · pháo hoa)
 // ================================================================
 (() => {
   const bombs = [];
+  const fireworks = [];
 
   Registry.registerSkill({
     id: 'terrorist',
@@ -18,6 +19,7 @@
     },
     onStartMatch() {
       bombs.length = 0;
+      fireworks.length = 0;
     },
     onInitFighter(f) {
       f.pluginData._terUsed = false;
@@ -73,13 +75,13 @@
         pullRel(fighter.head, fighter.chest, fighter.chest.x, fighter.chest.y - 22 * s, 0.26, 0.28, 0.4);
         pullRel(fighter.rHand, fighter.chest, fighter.chest.x + fighter.facing * 16 * s, fighter.chest.y + 18 * s, 0.28, 0.24, 0.2);
       } else {
-        // Cúi mở cặp & đặt bom hẹn giờ 30s
+        // Cúi mở cặp & đặt bom hẹn giờ 20s
         if (!focusCam.opened) {
           focusCam.opened = true;
           const bx = clamp(hx + fighter.facing * 24, WALL_L + 60, WALL_R - 60);
-          bombs.push({ x: bx, y: getSurf(bx, hy), life: 30.0, maxLife: 30.0, beepTick: 1.0, owner: fighter });
+          bombs.push({ x: bx, y: getSurf(bx, hy), life: 20.0, maxLife: 20.0, beepTick: 1.0, owner: fighter });
           playSFX('snap');
-          spawnPopup(bx, getSurf(bx, hy) - 42, '💣 BOM HẸN GIỜ (30s)!!', '#ef4444', 18);
+          spawnPopup(bx, getSurf(bx, hy) - 42, '💣 BOM HẸN GIỜ (20s)!!', '#ef4444', 18);
         }
         pullY(fighter.hip, sy - 28 * s, 0.25, 0.32);
         pullRel(fighter.chest, fighter.hip, hx + fighter.facing * 18 * s, hy - 18 * s, 0.26, 0.25, 0.35);
@@ -105,12 +107,29 @@
           playSFX('snap');
         }
         if (b.life <= 0) {
-          spawnParts(b.x, b.y - 12, '#fde047', 16, 8, 22, 3.5);
-          spawnParts(b.x, b.y - 12, '#f472b6', 14, 8, 22, 3.5);
-          spawnParts(b.x, b.y - 12, '#38bdf8', 14, 8, 22, 3.5);
-          spawnPopup(b.x, b.y - 38, '🤡 HÓA RA BOM GIẢ!!', '#fde047', 22);
-          playSFX('boing');
+          const colors = ['#ef4444', '#fde047', '#38bdf8', '#f472b6', '#4ade80', '#c084fc'];
+          for (let k = 0; k < 6; k++) {
+            fireworks.push({
+              x: b.x, y: b.y - 14,
+              vx: rand(-5.5, 5.5), vy: rand(-17, -12),
+              col: colors[k], life: rand(0.45, 0.78),
+            });
+          }
+          spawnPopup(b.x, b.y - 38, '🎆 PHÁO HOA!!', '#fde047', 22);
           bombs.splice(i, 1);
+        }
+      }
+      for (let i = fireworks.length - 1; i >= 0; i--) {
+        const fw = fireworks[i];
+        fw.life -= dt;
+        fw.x += fw.vx * dt * 60;
+        fw.y += fw.vy * dt * 60;
+        fw.vy += 0.32 * dt * 60;
+        if (fw.life <= 0) {
+          spawnRing(fw.x, fw.y, fw.col, 95, 4);
+          spawnParts(fw.x, fw.y, fw.col, 26, 11, 28, 3.8);
+          playSFX('explode');
+          fireworks.splice(i, 1);
         }
       }
     },
@@ -136,6 +155,17 @@
         ctx.textAlign = 'center';
         ctx.fillStyle = Math.floor(b.life * (b.life <= 5 ? 8 : 2)) % 2 ? '#ef4444' : '#fde047';
         ctx.fillText(Math.ceil(b.life) + 's', 0, -15);
+        ctx.restore();
+      }
+      for (const fw of fireworks) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, fw.life * 2);
+        ctx.strokeStyle = fw.col; ctx.lineWidth = 3; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(fw.x, fw.y);
+        ctx.lineTo(fw.x - fw.vx * 0.18, fw.y - fw.vy * 0.18);
+        ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(fw.x, fw.y, 3.2, 0, 6.283); ctx.fill();
         ctx.restore();
       }
     },

@@ -33,7 +33,7 @@
       return val;
     },
     onIncomingDamage(atk, def, ctx) {
-      if (ctx.phase !== 'pre' || !def || !def.skills || !def.skills.has('parasite') || ctx.isDot || ctx.pierceAll) return false;
+      if (ctx.phase !== 'pre' || !def || !def.skills || !def.skills.has('parasite') || ctx.isDot || ctx.pierceAll || ctx.isBloodSkill) return false;
       const d = def.pluginData;
 
       // Đã ký sinh hoàn toàn -> Miễn nhiễm toàn bộ đòn tấn công vật lý
