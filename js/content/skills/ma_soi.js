@@ -172,11 +172,10 @@
 
       if (d._msMaulTick <= 0) {
         d._msMaulTick = 0.20;
-        if (!isGodLike(t)) {
+        if (dealDamage(f, t, f.stat('damage') * 0.72, t.chest.x, t.chest.y, shakeX * 0.25, -2, false, 'slashCrit', 'CẮN XÉ!', 'torso', true, true) && !t.dead && !isGodLike(t)) {
           t.bleedTimer = Math.max(t.bleedTimer, 5.0);
           t.bleedOwner = f;
         }
-        dealDamage(f, t, f.stat('damage') * 0.72, t.chest.x, t.chest.y, shakeX * 0.25, -2, false, 'slashCrit', 'CẮN XÉ!', 'torso', true, true);
       }
       return true;
     },
@@ -228,6 +227,7 @@
       ctx.restore();
     },
     onDrawFighter(ctx, f) {
+      if (!f.dead && f.isInvisible && f.isInvisible()) ctx.globalAlpha *= 0.14;
       if (!f.pluginData || !f.pluginData._msTransformed || f.voidDead || f.pixelTimer > 0) return;
       const s = f.scale, fl = f.facing, eaten = f.eatenParts || {};
       const furDark = f.hurtFlash > 0.25 ? '#ffffff' : '#18181b';

@@ -19,7 +19,6 @@
       return cfg.skills.includes('apostle') ? 35 : 0;
     },
     isFriendly(a, b) {
-      if (typeof TabsMode !== 'undefined' && TabsMode.active) return false;
       if (!a || !b) return false;
       if (typeof TowerMode !== 'undefined' && TowerMode.active && TowerMode.inTowerFight) {
         const aTow = !!(a.pluginData && a.pluginData._towerEnemy);

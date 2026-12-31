@@ -38,6 +38,7 @@
       return false;
     },
     onDrawFighter(ctx, f) {
+      if (!f.dead && f.isInvisible && f.isInvisible()) ctx.globalAlpha *= 0.14;
       if (!f.skills.has('ironBody') || f.voidDead || f.pixelTimer > 0) return;
       const s = f.scale, eaten = f.eatenParts || {};
       const seg = (a, b, w) => {

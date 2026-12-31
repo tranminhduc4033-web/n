@@ -100,8 +100,14 @@ $('btnMenu').onclick = () => {
   menuOverlay.classList.remove('hidden');
 };
 $('btnCloseMenu').onclick = () => menuOverlay.classList.add('hidden');
-$('btnReset').onclick = () => startMatch();
-$('btnRandAll').onclick = () => { randAll(); startMatch(); };
+$('btnReset').onclick = () => {
+  if (TowerMode.active && TowerMode.inTowerFight) TowerMode.launchFloor();
+  else startMatch();
+};
+$('btnRandAll').onclick = () => {
+  if (TowerMode.active && TowerMode.inTowerFight) return;
+  randAll(); startMatch();
+};
 $('btnMenuRandAll').onclick = () => { randAll(); saveLastConfigs(); renderMenu(); };
 $('selCount').onchange = e => { matchConfig.count = Number(e.target.value); saveLastConfigs(); renderMenu(); };
 $('selMap').onchange = e => { matchConfig.mapId = e.target.value; saveLastConfigs(); if (typeof MenuUI !== 'undefined') MenuUI.syncHeader(typeof TowerMode !== 'undefined' && TowerMode.active); };
@@ -228,7 +234,7 @@ function toggleRecord() {
 $('btnRecord').onclick = toggleRecord;
 
 function randAll() {
-  const ms = ['standard', 'empty', 'fan', 'lava', 'narrow', 'ultraNarrow', 'pillars', 'gravityRoom', 'destructible', 'windmill', 'wide'];
+  const ms = ['standard', 'empty', 'fan', 'lava', 'narrow', 'ultraNarrow', 'pillars', 'gravityRoom', 'destructible', 'windmill', 'wide15', 'wide'];
   matchConfig.mapId = ms[Math.floor(Math.random() * ms.length)];
   $('selMap').value = matchConfig.mapId;
   for (let i = 0; i < matchConfig.count; i++) randCfg(fighterConfigs[i]);
@@ -992,7 +998,9 @@ if (focusCam.type === 'evilAbyss') {
       const maxZ = autoZoom && alive.length === 2 ? 1.55 : 1.0;
       tz = clamp(Math.min(W / (maxX - minX + 320), H / (maxY - minY + 220)), minZ, maxZ);
       const halfW = W * 0.5 / tz, halfH = H * 0.5 / tz;
-      tx = clamp((minX + maxX) * 0.5, WALL_L - 40 + halfW, WALL_R + 40 - halfW);
+      tx = halfW * 2 >= (WALL_R - WALL_L + 80)
+        ? (WALL_L + WALL_R) * 0.5
+        : clamp((minX + maxX) * 0.5, WALL_L - 40 + halfW, WALL_R + 40 - halfW);
       ty = halfH >= H * 0.5 ? H * 0.5 : clamp((minY + maxY) * 0.5 - 20, halfH, H - halfH);
     } else if (autoZoom && alive.length === 2) {
       const a = alive[0], b = alive[1];
@@ -1145,7 +1153,10 @@ requestAnimationFrame(tick);
   };
   syncStartUI();
   window.syncStartUI = syncStartUI;
-  if ($('btnStartTabs')) $('btnStartTabs').onclick = () => ModeManager.enter('tabs');
+  if ($('btnStartManual')) $('btnStartManual').onclick = () => {
+    leaveStart();
+    ModeManager.enter('manual');
+  };
   $('btnStartTower').onclick = () => {
     leaveStart();
     ModeManager.enter('tower');
@@ -1173,6 +1184,7 @@ requestAnimationFrame(tick);
   $('btnStartMusic').onclick = () => { $('btnMusic').click(); syncStartUI(); };
   $('btnStartFs').onclick = () => { if ($('btnFullscreen')) $('btnFullscreen').click(); };
   $('btnHome').onclick = () => {
+    if (typeof TowerMode !== 'undefined' && TowerMode.inTowerFight) TowerMode.exit();
     menuOverlay.classList.add('hidden');
     settingsPopover.classList.add('hidden');
     syncStartUI();

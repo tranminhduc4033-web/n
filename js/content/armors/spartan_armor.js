@@ -64,6 +64,7 @@
       ctx.restore();
     },
     onDrawFighter(ctx, f) {
+      if (!f.dead && f.isInvisible && f.isInvisible()) ctx.globalAlpha *= 0.14;
       if (f.voidDead || f.pixelTimer > 0) return;
       const cnt = countSpartan(f);
       if (!cnt) return;

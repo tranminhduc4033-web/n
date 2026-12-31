@@ -30,8 +30,10 @@
 
   function hitTarget(self, t, dmg, kbx, kby, label, heavy = false) {
     if (t.kind === 'fighter') {
-      if (!isGodLike(t.ref)) { t.ref.bleedTimer = Math.max(t.ref.bleedTimer, 4.0); t.ref.bleedOwner = self.owner; }
-      dealDamage(self.owner, t.ref, dmg, t.cx, t.cy, kbx, kby, heavy, 'slashCrit', label, 'torso', true);
+      if (dealDamage(self.owner, t.ref, dmg, t.cx, t.cy, kbx, kby, heavy, 'slashCrit', label, 'torso', true) && !t.ref.dead && !isGodLike(t.ref)) {
+        t.ref.bleedTimer = Math.max(t.ref.bleedTimer, 4.0);
+        t.ref.bleedOwner = self.owner;
+      }
     } else if (typeof t.ref.takeDamage === 'function') {
       t.ref.takeDamage(dmg, self.owner, t.cx, t.cy, true);
     }

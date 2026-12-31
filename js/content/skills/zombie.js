@@ -115,6 +115,7 @@
       return true;
     },
     onDrawFighter(ctx, f) {
+      if (!f.dead && f.isInvisible && f.isInvisible()) ctx.globalAlpha *= 0.14;
       const st = f.pluginData._zStage || 0;
       if (!st || f.voidDead) return;
       const s = f.scale, eaten = f.eatenParts || {};

@@ -206,11 +206,6 @@ const VFX = (() => {
         drawStar(ctx, hx + Math.cos(a) * r, hy - f.head.r - 8 * s + Math.sin(a) * 3, 3 * s, '#fde047', t * 2, 0.68);
       }
     }
-    if (f.state === 'BLOCK' && f.stateTimer > 0) {
-      ctx.save(); ctx.translate(f.rHand.x, f.rHand.y); ctx.rotate(f.facing < 0 ? Math.PI : 0);
-      ctx.strokeStyle = alphaColor('#38bdf8', 0.5); ctx.lineWidth = 1.5 * s;
-      ctx.beginPath(); ctx.arc(0, 0, 15 * s, -1.15, 1.15); ctx.stroke(); ctx.restore();
-    }
     if (f.defyParryTimer > 0) {
       const x = f.rHand.x, y = f.rHand.y, r = (9 + Math.sin(t * 30) * 1.2) * s;
       line(ctx, '#fde047', 1.8 * s, () => {

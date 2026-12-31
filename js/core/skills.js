@@ -329,10 +329,13 @@ function dealDamage(atk, def, rawDmg, ix, iy, kbx, kby, heavy = false, sfx = 'hi
           if (aDef.breakShock) {
             spawnRing(anc.x, anc.y, '#38bdf8', 150, 8); shake = Math.max(shake, 14);
             for (const o of fighters) {
-              if (o !== def && !o.dead && dist(anc.x, anc.y, o.hip.x, o.hip.y) < 260) {
+              if (o !== def && !o.dead && !Registry.isFriendly(def, o) && dist(anc.x, anc.y, o.hip.x, o.hip.y) < 260) {
                 const sd = o.totalMaxHp() * aDef.breakShock;
                 if (o.pixelTimer > 0) { o.pixelHp = Math.max(0, o.pixelHp - sd); o.hp = Math.max(0, Math.round(o.pixelHp)); }
                 else { o.parts.torso.hp = Math.max(0, o.parts.torso.hp - sd); o.hp = Math.max(0, Math.round(o.totalHp())); }
+                o.lastAttackerId = def.id;
+                if (def.matchStats) def.matchStats.dmgDealt += sd;
+                if (o.matchStats) o.matchStats.dmgTaken += sd;
                 spawnDmg(o.chest.x, o.chest.y - 12, sd, '#38bdf8', true); checkDeathOrAnime(o);
               }
             }
@@ -416,7 +419,7 @@ function dealDamage(atk, def, rawDmg, ix, iy, kbx, kby, heavy = false, sfx = 'hi
   if (atk) def.lastAttackerId = atk.id;
   if (!isDot) {
     const kbM = 1 - def.stat('kbResist') / 100, tenM = 1 - def.stat('tenacity') / 100;
-    if (!isGodLike(def) && !minorImmune && sfx !== 'chainsaw') def.stun = Math.max(def.stun, (heavy ? 0.34 : 0.16) * tenM);
+    if (!isGodLike(def) && !minorImmune && sfx !== 'chainsaw' && sfx !== 'flame') def.stun = Math.max(def.stun, (heavy ? 0.34 : 0.16) * tenM);
     if (!def.ridingDragon) {
       if (timeStopTimer > 0 && timeStopOwner && def !== timeStopOwner && !isGodLike(def)) {
         def.pendingTimeVel.x += kbx * kbM * 0.9;
@@ -441,7 +444,7 @@ function dealDamage(atk, def, rawDmg, ix, iy, kbx, kby, heavy = false, sfx = 'hi
     }
     if (popup) spawnPopup(def.head.x, def.head.y - 22, popup, '#fde047', heavy ? 15 : 13);
     spawnSparks(ix, iy, kbx >= 0 ? 1 : -1, -0.3, crit ? '#fde047' : (atk ? atk.accent : '#fff'), heavy ? 14 : (sfx === 'chainsaw' ? 4 : 8), heavy ? 10 : 7);
-    if (sfx !== 'chainsaw') { spawnRing(ix, iy, crit ? '#fde047' : (atk ? atk.accent : '#fff'), heavy ? 60 : 36, heavy ? 5 : 3); hitstop = Math.max(hitstop, heavy ? 0.065 : 0.032); shake = Math.max(shake, heavy ? 10 : 5); }
+    if (sfx !== 'chainsaw' && sfx !== 'flame') { spawnRing(ix, iy, crit ? '#fde047' : (atk ? atk.accent : '#fff'), heavy ? 60 : 36, heavy ? 5 : 3); hitstop = Math.max(hitstop, heavy ? 0.065 : 0.032); shake = Math.max(shake, heavy ? 10 : 5); }
     if (dmg > 0) playSFX(sfx, heavy ? 1.3 : 0.95);
     if (dmg > 0) def.tryTriggerDragonCall();
   }
@@ -1014,6 +1017,7 @@ Fighter.prototype.executeSkill = function(sk, opp, all) {
     this.cryTimer = 1.5; if (!isProxy && !isGodLike(opp)) opp.confuseTimer = 1.5;
     spawnPopup(this.head.x, this.head.y - 24, 'HUHU 😭', '#38bdf8', 14);
   } else if (sk === 'stealWeapon') {
+    if (!Registry.canPickupWeapon(this) || opp.weaponId === 'none') return false;
     VFX.skill('stealWeapon', { owner: this, victim: opp });
     const st = opp.weaponId; opp.weaponId = 'none'; opp.weaponUpgraded = false; opp.divineShieldActive = false; this.weaponId = st;
     if (st === 'divineShield') this.divineShieldActive = true;
@@ -1174,7 +1178,8 @@ Fighter.prototype.fireBeam = function(opp) {
 };
 
 Fighter.prototype.fireRanged = function(opp, wid) {
-  if (opp.skills && opp.skills.has('superLuck') && Math.random() < 0.35) {
+  const isGun = ['pistol', 'shotgun', 'rifle', 'bazooka', 'flamethrower', 'glueGun', 'shrinkGun', 'snakeGun', 'silverPistol'].includes(wid);
+  if (isGun && opp.skills && opp.skills.has('superLuck') && Math.random() < 0.35) {
     dealDamage(opp, this, 5, this.rHand.x, this.rHand.y, -this.facing * 7, -4, false, 'gun', 'KẸT ĐẠN!', 'rArm', true);
     this.weaponCd = 1.1; return;
   }
@@ -1294,7 +1299,7 @@ Fighter.prototype.startAttack = function(type) {
 
   if (this.shadowTimer > 0 && !this.bloodGodActive) {
     this.shadowSlashTimer = 0.28;
-    const tgt = fighters.find(f => f.id === this.targetId && !f.dead);
+    const tgt = fighters.find(f => f.id === this.targetId && !f.dead && !Registry.isFriendly(this, f));
     if (tgt && dist(this.hip.x, this.hip.y, tgt.hip.x, tgt.hip.y) < 145 * this.scale) {
       if (Math.random() < 0.24 && !this.shadowPinTarget && !isGodLike(tgt)) {
         this.shadowPinTarget = tgt; this.shadowPinTimer = 1.3;

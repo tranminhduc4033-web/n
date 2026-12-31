@@ -260,10 +260,12 @@
           if (d2d < 58 * opp.scale && w.atkCd <= 0) {
             w.atkCd = 0.88;
             const dmg = Math.max(8, w.owner.stat('damage') * 0.55 * packBonus);
-            if (dealDamage(w.owner, opp, dmg, opp.hip.x, opp.hip.y, w.facing * 5, 2, false, 'slashCrit', 'SÓI CẮN!', 'lLeg', true) && !opp.dead && !isGodLike(opp)) { opp.bleedTimer = Math.max(opp.bleedTimer, 3.5); opp.bleedOwner = w.owner; }
-            if (hasSilver(opp)) {
-              w.takeDamage(w.maxHp * 0.35, opp);
-              spawnPopup(w.x, w.y - 24, 'BỎNG BẠC!', '#f8fafc', 11);
+            if (dealDamage(w.owner, opp, dmg, opp.hip.x, opp.hip.y, w.facing * 5, 2, false, 'slashCrit', 'SÓI CẮN!', 'lLeg', true)) {
+              if (!opp.dead && !isGodLike(opp)) { opp.bleedTimer = Math.max(opp.bleedTimer, 3.5); opp.bleedOwner = w.owner; }
+              if (hasSilver(opp)) {
+                w.takeDamage(w.maxHp * 0.35, opp);
+                spawnPopup(w.x, w.y - 24, 'BỎNG BẠC!', '#f8fafc', 11);
+              }
             }
           }
         }

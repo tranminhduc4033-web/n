@@ -218,6 +218,10 @@
       projectiles.length = 0;
       nets.length = 0;
       spiderWebs.length = 0;
+      for (const c of cocoons) {
+        c.life = 0;
+        if (c.target && c.target.inCocoon === c) c.target.inCocoon = null;
+      }
       cocoons.length = 0;
       darkSpheres.length = 0;
       snakes.length = 0;
@@ -339,6 +343,7 @@
       }
     },
     onDrawFighter(ctx, f) {
+      if (!f.dead && f.isInvisible && f.isInvisible()) ctx.globalAlpha *= 0.14;
       if (!f.pluginData._dgActive || f.voidDead) return;
       const s = f.scale, cx = f.chest.x, cy = f.chest.y + 6 * s;
 

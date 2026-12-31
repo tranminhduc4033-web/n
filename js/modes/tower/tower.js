@@ -15,6 +15,7 @@ const TowerMode = {
   inTowerFight: false,
   savedDevConfigs: null,
   savedDevCount: 2,
+  savedTowerHero: null,
 
   init() {
     try {
@@ -36,6 +37,10 @@ const TowerMode = {
     // Địch ở các tầng 1v2, 1v3 là đồng minh với nhau (không tự đánh nhau)
     Registry.registerModule({
       id: 'towerTeamModule',
+      onStartMatch() {
+        if (!TowerMode.active || !TowerMode.inTowerFight) return;
+        for (let i = 1; i < fighters.length; i++) fighters[i].pluginData._towerEnemy = true;
+      },
       isFriendly(a, b) {
         if (!TowerMode.active || !TowerMode.inTowerFight || !a || !b) return false;
         const ap = a.pluginData || {};
@@ -175,13 +180,14 @@ const TowerMode = {
     // 6. Đổ phần điểm còn lại vào chỉ số chiến đấu
     const statPicks = ['damage', 'maxHp', 'speed', 'attackSpeed', 'defense', 'hpRegen', 'accuracy', 'critRate', 'critDamage', 'dodgeRate', 'mp', 'mpRegen', 'cdr', 'armorPen'];
     let guard = 0;
-    while (guard++ < 400) {
+    while (guard++ < 3000) {
       rem = budget - calcConfigPoints(cfg);
       if (rem < 5) break;
       const k = statPicks[Math.floor(Math.random() * statPicks.length)];
       const def = STAT_DEFS.find(d => d.key === k);
       if (!def || cfg.stats[k] >= def.max) continue;
-      const stepAmt = k === 'maxHp' ? 10 : def.step;
+      const mul = rem > 5000 ? 10 : (rem > 1000 ? 4 : 1);
+      const stepAmt = (k === 'maxHp' ? 10 : def.step) * mul;
       const oldPts = calcConfigPoints(cfg);
       const prev = cfg.stats[k];
       cfg.stats[k] = clamp(+(prev + stepAmt).toFixed(2), def.min, def.max);
@@ -193,6 +199,25 @@ const TowerMode = {
       }
     }
     return cfg;
+  },
+
+  loadFloorForEdit(floor) {
+    const f = clamp(floor, 1, 100);
+    const custom = this.customFloors[f];
+    if (custom && Array.isArray(custom.enemies) && custom.enemies.length) {
+      return {
+        budget: custom.budget != null && Number.isFinite(Number(custom.budget)) && Number(custom.budget) >= 0
+          ? Number(custom.budget) : this.getFloorBudget(f),
+        enemies: JSON.parse(JSON.stringify(custom.enemies)),
+      };
+    }
+    const budget = this.getFloorBudget(f);
+    const isBossFloor = (f % 5 === 0) || f <= 3;
+    const count = isBossFloor ? 1 : (Math.random() < 0.5 ? 1 : (Math.random() < 0.65 ? 2 : 3));
+    const perBudget = Math.floor(budget / count);
+    const enemies = [];
+    for (let i = 0; i < count; i++) enemies.push(this.buildEnemyWithBudget(f, perBudget, i, count));
+    return { budget, enemies };
   },
 
   prepareFloor(floor) {
@@ -235,6 +260,7 @@ const TowerMode = {
     if (!this.savedDevConfigs) {
       this.savedDevConfigs = JSON.parse(JSON.stringify(fighterConfigs));
       this.savedDevCount = matchConfig.count;
+      this.savedTowerHero = JSON.parse(JSON.stringify(fighterConfigs[0]));
     }
     this.inTowerFight = true;
     matchConfig.count = 1 + this.floorEnemies.length;
@@ -244,22 +270,20 @@ const TowerMode = {
     menuOverlay.classList.add('hidden');
     startMatch();
 
-    // Đánh dấu địch của Tháp để chúng không tự đánh nhau ở kèo 1v2, 1v3
-    for (let i = 1; i < fighters.length; i++) {
-      fighters[i].pluginData._towerEnemy = true;
-    }
     spawnPopup(W / 2, CEIL + 86, `🗼 THÁP TẦNG ${this.currentFloor}/100 (1 vs ${this.floorEnemies.length})`, '#fde047', 22);
     return true;
   },
 
   restoreDevConfigs() {
     if (!this.savedDevConfigs) return;
-    for (let i = 0; i < this.savedDevConfigs.length; i++) {
+    for (let i = 1; i < this.savedDevConfigs.length; i++) {
       fighterConfigs[i] = JSON.parse(JSON.stringify(this.savedDevConfigs[i]));
     }
+    if (this.savedTowerHero) fighterConfigs[0] = JSON.parse(JSON.stringify(this.savedTowerHero));
     matchConfig.count = this.savedDevCount || 2;
     if ($('selCount')) $('selCount').value = String(matchConfig.count);
     this.savedDevConfigs = null;
+    this.savedTowerHero = null;
   },
 
   onMatchEnded() {
@@ -282,7 +306,14 @@ const TowerMode = {
       }
     }
     this.save();
-    this.restoreDevConfigs();
+    if (fighterConfigs[0]) this.savedTowerHero = JSON.parse(JSON.stringify(fighterConfigs[0]));
+    if (this.savedDevConfigs) {
+      for (let i = 1; i < this.savedDevConfigs.length; i++) {
+        fighterConfigs[i] = JSON.parse(JSON.stringify(this.savedDevConfigs[i]));
+      }
+      matchConfig.count = this.savedDevCount || 2;
+      if ($('selCount')) $('selCount').value = String(matchConfig.count);
+    }
     if (typeof renderMenu === 'function') renderMenu();
     menuOverlay.classList.remove('hidden');
     return true;
@@ -296,6 +327,7 @@ Object.assign(TowerMode, {
     this.prepareFloor(targetFloor);
   },
   exit() {
+    if (fighterConfigs[0]) this.savedTowerHero = JSON.parse(JSON.stringify(fighterConfigs[0]));
     this.active = false; this.inTowerFight = false; this.restoreDevConfigs();
   },
   shouldSkipSaveConfigs() { return this.inTowerFight; },

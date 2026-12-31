@@ -87,9 +87,12 @@
             pulses.push({ x1: anc.x, y1: anc.y, owner: fighter, life: 0.42, maxLife: 0.42 });
             tgt.armor[pk] = { id: 'none', dur: 0, maxDur: 0, assembled: true, crits: 0, timer: 0 };
             playSFX('repulsor');
-          } else if (tgt.weaponId !== 'none') {
+          } else if (tgt.weaponId !== 'none' && tgt.weaponId !== 'magnet') {
             const wid = tgt.weaponId;
             tgt.weaponId = 'none'; tgt.weaponUpgraded = false; tgt.divineShieldActive = false;
+            tgt.divineBowShield = false;
+            tgt.divineBowAimTimer = 0;
+            tgt.divineBowAimTarget = null;
             flying.push({ kind: 'weapon', id: wid, x: tgt.rHand.x, y: tgt.rHand.y, owner: fighter, color: (WMAP[wid] && WMAP[wid].color) || '#fde047' });
             pulses.push({ x1: tgt.rHand.x, y1: tgt.rHand.y, owner: fighter, life: 0.42, maxLife: 0.42 });
             playSFX('repulsor');

@@ -18,6 +18,7 @@
       }
     },
     onDrawFighter(ctx, f) {
+      if (!f.dead && f.isInvisible && f.isInvisible()) ctx.globalAlpha *= 0.14;
       if (f.dead || f.voidDead || (f.pluginData._mummySlow || 0) <= 0) return;
       ctx.save();
       ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = 3.5 * f.scale;
@@ -133,6 +134,7 @@
       }
     },
     onDrawFighter(ctx, f) {
+      if (!f.dead && f.isInvisible && f.isInvisible()) ctx.globalAlpha *= 0.14;
       if (!f.skills.has('mummy') || f.voidDead || f.pixelTimer > 0) return;
       const s = f.scale, fl = f.facing, eaten = f.eatenParts || {};
 

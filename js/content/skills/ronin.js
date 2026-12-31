@@ -89,6 +89,7 @@
       }
     },
     onDrawFighter(ctx, f) {
+      if (!f.dead && f.isInvisible && f.isInvisible()) ctx.globalAlpha *= 0.14;
       if (!f.skills.has('ronin') || f.voidDead || f.pixelTimer > 0) return;
       const s = f.scale, fl = f.facing, eaten = f.eatenParts || {};
       ctx.save();

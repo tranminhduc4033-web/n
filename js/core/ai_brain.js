@@ -250,6 +250,7 @@
 
   // 4. Nâng cấp UpdateAI
   Fighter.prototype.updateAI = function(all, dt) {
+    if (typeof ManualMode !== 'undefined' && ManualMode.isControlling(this)) { _origUpdateAI.call(this, all, dt); return; }
     const b = ensureBrain(this);
     b.defendCd = Math.max(0, b.defendCd - dt);
 
@@ -447,7 +448,7 @@
     }
 
     if (prevState === 'RUN' && (this.state === 'BLOCK' || this.state === 'DODGE') && prevStun <= 0) {
-      const hasIncomingProj = projectiles.some(p => p.owner !== this && dist(p.x, p.y, this.chest.x, this.chest.y) < 165);
+      const hasIncomingProj = projectiles.some(p => p.owner !== this && !Registry.isFriendly(this, p.owner) && dist(p.x, p.y, this.chest.x, this.chest.y) < 165);
       const shouldCancelSpam = !hasIncomingProj && (b.defendCd > 0 || b.reactionTimer < b.reactionDelay || d > 118 * s || (this.state === 'DODGE' && prevEvasiveCd > 0));
       if (shouldCancelSpam) {
         this.state = 'RUN';

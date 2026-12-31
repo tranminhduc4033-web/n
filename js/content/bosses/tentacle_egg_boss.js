@@ -501,7 +501,8 @@ const TentacleBoss = (() => {
       m.vy += grav * 0.8; m.x += m.vx; m.y += m.vy; m.vx *= 0.9;
       if (m.y >= FLOOR - 16) { m.y = FLOOR - 16; m.vy = 0; }
       for (const f of living) {
-        if (f.isAttackActive() && dist(f.rHand.x, f.rHand.y, m.x, m.y) < 42 * f.scale) {
+        if (f.isAttackActive() && !f.attackHit && dist(f.rHand.x, f.rHand.y, m.x, m.y) < 42 * f.scale) {
+          f.attackHit = true;
           m.hp -= f.stat('damage') * 1.4;
           m.vx = (m.x >= f.hip.x ? 1 : -1) * 10; m.vy = -5;
         }
@@ -897,14 +898,13 @@ const TentacleBoss = (() => {
     onStartMatch() {
       boss = null;
       matchHadBoss = false;
-      if (isBossMap && matchConfig.spawnBoss !== false && (typeof TabsMode === 'undefined' || !TabsMode.active) && (typeof TowerMode === 'undefined' || !TowerMode.active)) {
+      if (isBossMap && matchConfig.spawnBoss !== false && (typeof TowerMode === 'undefined' || !TowerMode.active)) {
         boss = createBoss();
         matchHadBoss = true;
       }
     },
     isFriendly(a, b) {
       if (!matchHadBoss || !a || !b) return false;
-      if (typeof TabsMode !== 'undefined' && TabsMode.active) return false;
       if (typeof TowerMode !== 'undefined' && TowerMode.active) return false;
       if (a.isBoss || b.isBoss) return false;
       const aOk = fighters.includes(a) || (a.owner && fighters.includes(a.owner));

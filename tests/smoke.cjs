@@ -62,7 +62,7 @@ for (const file of scripts) {
 function run(code) { return vm.runInContext(code, vmctx, { timeout: 10000 }); }
 run('MenuUI.render(); startMatch(); for(let i=1;i<=35;i++) tick(i*16);');
 run("if (typeof VFX !== 'object' || typeof VFX.skill !== 'function' || !Registry.modules['core-vfx']) throw Error('VFX module did not register'); VFX.skill('iceAge'); Registry.runDrawFighter(ctx, fighters[0]); Registry.runDrawWorld(ctx);");
-run("ModeManager.enter('tabs'); TabsMode.startFight(); if (TabsMode.phase !== 'fighting') throw Error('TABS launch failed'); for(let i=36;i<=70;i++) tick(i*16); ModeManager.exit();");
+run("matchConfig.count = 1; matchConfig.mapId = 'standard'; for (let i=0;i<2;i++) { fighterConfigs[i].style='free'; fighterConfigs[i].weapon='none'; fighterConfigs[i].skills=[]; fighterConfigs[i].personality='balanced'; } ModeManager.enter('manual'); if (!ManualMode.active || matchConfig.count < 2 || fighters.length < 2 || !ManualMode.isControlling(fighters[0]) || fighters[0].pluginData._manual !== 'p1') throw Error('Manual mode launch failed'); ManualMode.twoPlayer = true; ManualMode.assignFighters(); if (fighters[1].pluginData._manual !== 'p2') throw Error('Manual 2P assignment failed'); ManualMode.p1.l = true; for(let i=36;i<=70;i++) tick(i*16); if (fighters[0].facing !== -1) throw Error('Manual movement input failed'); ModeManager.exit();");
 run("ModeManager.enter('tower'); TowerMode.floorBudget = 1000000; fighterConfigs[0].weapon = 'none'; if (!TowerMode.launchFloor()) throw Error('Tower launch failed'); for(let i=71;i<=105;i++) tick(i*16); ModeManager.exit();");
 const simulations = run(`(() => {
   const reports = [];

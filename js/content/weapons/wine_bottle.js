@@ -167,7 +167,6 @@
         ctx.quadraticCurveTo(11 * s, 7 * s, 6 * s, 3.2 * s);
         ctx.closePath(); ctx.fill(); ctx.stroke();
       }
-      ctx.restore();
     },
   });
 })();

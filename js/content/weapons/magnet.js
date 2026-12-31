@@ -49,6 +49,9 @@
             tgt.weaponId = 'none';
             tgt.weaponUpgraded = false;
             tgt.divineShieldActive = false;
+            tgt.divineBowShield = false;
+            tgt.divineBowAimTimer = 0;
+            tgt.divineBowAimTarget = null;
             sucked.push({
               kind: 'weapon', id: wid, x: tgt.rHand.x, y: tgt.rHand.y,
               scale: 1, rot: 0, owner: fighter,

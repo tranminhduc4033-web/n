@@ -117,6 +117,7 @@
       }
     },
     onDrawFighter(ctx, f) {
+      if (!f.dead && f.isInvisible && f.isInvisible()) ctx.globalAlpha *= 0.14;
       if (!f.skills.has('parasite') || f.voidDead || f.pixelTimer > 0) return;
       const d = f.pluginData, s = f.scale, eaten = f.eatenParts || {};
 

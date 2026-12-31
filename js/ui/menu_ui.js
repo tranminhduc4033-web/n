@@ -503,11 +503,12 @@ const MenuUI = {
 
       const loadFloorData = floor => {
         this.editFloorNum = floor;
-        TowerMode.prepareFloor(floor);
-        matchConfig.count = 1 + TowerMode.floorEnemies.length;
+        const data = TowerMode.loadFloorForEdit(floor);
+        budgetInp.value = data.budget;
+        matchConfig.count = 1 + data.enemies.length;
         if ($('selCount')) $('selCount').value = String(matchConfig.count);
-        for (let i = 0; i < TowerMode.floorEnemies.length; i++) {
-          fighterConfigs[i + 1] = JSON.parse(JSON.stringify(TowerMode.floorEnemies[i]));
+        for (let i = 0; i < data.enemies.length; i++) {
+          fighterConfigs[i + 1] = JSON.parse(JSON.stringify(data.enemies[i]));
         }
         saveLastConfigs(); this.render();
       };
@@ -666,6 +667,8 @@ const MenuUI = {
             if ((DEATH_EXCL.includes(id) && cfg.skills.some(s => DEATH_EXCL.includes(s))) ||
                 (PET_EXCL.includes(id) && cfg.skills.some(s => PET_EXCL.includes(s))) ||
                 (typeof WOLF_EXCL !== 'undefined' && WOLF_EXCL.includes(id) && cfg.skills.some(s => WOLF_EXCL.includes(s))) ||
+                (id === 'stealArmor' && cfg.skills.includes('plantMan')) ||
+                (id === 'plantMan' && cfg.skills.includes('stealArmor')) ||
                 (typeof GOD_SKILLS !== 'undefined' && ((id === 'godSlayer' && (cfg.skills.includes('apostle') || cfg.skills.some(s => GOD_SKILLS.includes(s)))) || ((id === 'apostle' || GOD_SKILLS.includes(id)) && cfg.skills.includes('godSlayer'))))) return;
             if (id === 'plantMan') applyArmorSet(cfg, 'none');
             cfg.skills.push(id);
@@ -694,13 +697,31 @@ const MenuUI = {
       presRow.style.cssText = 'display:flex;gap:4px;align-items:center;';
       const sPr = document.createElement('select');
       const savedKeys = Object.keys(savedMap);
-      sPr.innerHTML = '<option value="">— Preset đã lưu —</option>'
-        + (savedKeys.length ? savedKeys.map(k => `<option value="__ls:${k}"${cfg.presetKey === '__ls:' + k ? ' selected' : ''}>${k}</option>`).join('') : '<option value="" disabled>(Chưa có preset)</option>');
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = '— Preset đã lưu —';
+      sPr.appendChild(placeholder);
+      if (savedKeys.length) {
+        for (const key of savedKeys) {
+          const option = document.createElement('option');
+          option.value = '__ls:' + key;
+          option.textContent = key;
+          option.selected = cfg.presetKey === option.value;
+          sPr.appendChild(option);
+        }
+      } else {
+        const emptyOption = document.createElement('option');
+        emptyOption.value = '';
+        emptyOption.disabled = true;
+        emptyOption.textContent = '(Chưa có preset)';
+        sPr.appendChild(emptyOption);
+      }
       sPr.onchange = () => {
         if (!sPr.value.startsWith('__ls:')) return;
         const sp = savedMap[sPr.value.slice(5)]; if (!sp) return;
         const kc = cfg.colorIdx;
         Object.assign(cfg, JSON.parse(JSON.stringify(sp)));
+        cfg.stats = Object.assign(defStats(), cfg.stats || {});
         cfg.colorIdx = kc; cfg.presetKey = sPr.value;
         saveLastConfigs(); this.render();
       };
@@ -713,7 +734,21 @@ const MenuUI = {
         try { localStorage.setItem(LS_PRESETS_KEY, JSON.stringify(custom)); } catch (_) {}
         cfg.presetKey = '__ls:' + key; saveLastConfigs(); this.render();
       };
-      presRow.append(sPr, sSave);
+      const sDelete = document.createElement('button');
+      sDelete.className = 'mini-btn';
+      sDelete.textContent = '🗑️';
+      sDelete.title = 'Xóa Preset';
+      sDelete.onclick = () => {
+        if (!sPr.value.startsWith('__ls:')) return;
+        const key = sPr.value.slice(5);
+        const custom = getSavedPresets();
+        if (!Object.prototype.hasOwnProperty.call(custom, key) || !confirm(`Xóa Preset "${key}"?`)) return;
+        delete custom[key];
+        try { localStorage.setItem(LS_PRESETS_KEY, JSON.stringify(custom)); } catch (_) {}
+        if (cfg.presetKey === sPr.value) cfg.presetKey = '';
+        saveLastConfigs(); this.render();
+      };
+      presRow.append(sPr, sSave, sDelete);
 
       const quickSum = document.createElement('div');
       quickSum.style.cssText = 'font-size:10.5px;color:#94a3b8;line-height:1.35;';
@@ -880,6 +915,8 @@ const MenuUI = {
             );
             const locked = !on && (
               slayerLocked ||
+              ((s.id === 'stealArmor' && cfg.skills.includes('plantMan')) ||
+                (s.id === 'plantMan' && cfg.skills.includes('stealArmor'))) ||
               (DEATH_EXCL.includes(s.id) && activeDeath) ||
               (PET_EXCL.includes(s.id) && activePet) ||
               (activeWolf && typeof WOLF_EXCL !== 'undefined' && WOLF_EXCL.includes(s.id))

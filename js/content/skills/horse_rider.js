@@ -139,7 +139,6 @@
       for (const f of fighters) {
         const h = f.pluginData && f.pluginData._horse;
         if (!h || f.dead || f.voidDead) continue;
-        const z = (typeof TabsMode !== 'undefined' && TabsMode.active && f.pluginData._zOff) ? f.pluginData._zOff * 0.4 : 0;
         const bob = Math.abs(Math.sin(h.phase)) * 3.5;
         const c = h.coat;
         const teamCol = f.color || '#38bdf8';
@@ -169,7 +168,7 @@
         };
 
         ctx.save();
-        ctx.translate(h.x, h.y + z - bob);
+        ctx.translate(h.x, h.y - bob);
         if (h.dir === -1) ctx.scale(-1, 1);
 
         // 1. Đuôi ngựa rậm bay theo nhịp phi
